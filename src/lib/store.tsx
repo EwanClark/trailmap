@@ -14,20 +14,32 @@ export type Settings = {
   accent: string;
   mapStyle: MapStyleName;
   homeStation: FoundPlace | null;
-  openOn: 'home' | 'last';
+  homeAddress: FoundPlace | null;
+  openOn: 'home' | 'address' | 'custom' | 'last';
+  customView: Region | null;
+  // 1 is normal, 2 is twice as close
+  zoomFactor: number;
   showHomeButton: boolean;
   showArrows: boolean;
 };
+
+// How much of the map to show around home at normal zoom, in degrees
+export const NORMAL_ZOOM = 0.06;
 
 const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
   accent: ACCENTS[0],
   mapStyle: 'dark',
   homeStation: null,
+  homeAddress: null,
   openOn: 'home',
+  customView: null,
+  zoomFactor: 1,
   showHomeButton: true,
   showArrows: true,
 };
+
+const NO_TYPE_COLOUR = '#343a40';
 
 const DEFAULT_TYPES: PlaceType[] = [
   { id: 'bike-park', name: 'Bike park', colour: '#d9480f' },
@@ -82,7 +94,7 @@ function useStore() {
     lastRegion,
     changeSettings: (changes: Partial<Settings>) => setSettings((current) => ({ ...current, ...changes })),
     colours: getColours(settings.theme, settings.accent),
-    typeColour: (typeIds: string[]) => types.find((type) => type.id === typeIds[0])?.colour ?? '#6b7078',
+    typeColour: (typeIds: string[]) => types.find((type) => type.id === typeIds[0])?.colour ?? NO_TYPE_COLOUR,
   };
 }
 

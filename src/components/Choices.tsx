@@ -47,7 +47,7 @@ export function Swatches({ options, value, onChange }: SwatchesProps) {
 
 const styles = StyleSheet.create({
   choices: { flexDirection: 'row', borderRadius: 14, borderWidth: 1, padding: 3 },
-  choice: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 11 },
+  choice: { flexGrow: 1, alignItems: 'center', paddingVertical: 9, paddingHorizontal: 6, borderRadius: 11 },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   swatch: { width: 36, height: 36, borderRadius: 18, borderWidth: 3 },
 });

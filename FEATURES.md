@@ -56,6 +56,8 @@ Only a name and type are needed. Notes, photos and a rating can wait. A new plac
 
 ### 5. Settings
 - Home stations
+- Home address, if you want to add one
+- What the map opens on: home station, home address or where you left it
 - Types: add, rename, recolour, remove
 
 ## The features
@@ -77,6 +79,11 @@ Only a name and type are needed. Notes, photos and a rating can wait. A new plac
 - Choose any station by searching for it; nothing is built in
 - Save more than one, with the top one used by default
 
+**Home address**
+- Optional, and private to you
+- Drives start from here
+- Adds the ride from home to your station, so train times are door to door
+
 **Train**
 - Uses the closest station to the place, according to Google
 - Shows the journey from your home station: total time, each train and where you change
@@ -86,7 +93,7 @@ Only a name and type are needed. Notes, photos and a rating can wait. A new plac
 - Says where Oyster works and which ticket to buy
 
 **Drive**
-- Drive time from your home station
+- Drive time from your home address, or your home station if you haven't added one
 - A button opens the directions in Google Maps
 
 ### Mates

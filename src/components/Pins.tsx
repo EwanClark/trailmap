@@ -16,8 +16,8 @@ function useRedraw(...changes: unknown[]) {
 
 // Small when zoomed out so close spots don't pile up, bigger as you zoom in
 export function dotSize(zoom: number) {
-  if (zoom < 7) return 10;
-  if (zoom < 10) return 13;
+  if (zoom < 7) return 11;
+  if (zoom < 10) return 14;
   if (zoom < 13) return 17;
   if (zoom < 16) return 22;
   return 27;
@@ -51,7 +51,9 @@ export const PlacePin = memo(function PlacePin(props: PlacePinProps) {
       <View style={styles.pin} collapsable={false}>
         {/* Same height as the name, so the dot stays in the middle */}
         {showName && <View style={styles.nameSpace} />}
-        <View style={[styles.dot, { width: full, height: full, borderRadius: full / 2, backgroundColor: colour }]} />
+        <View style={styles.ring}>
+          <View style={[styles.dot, { width: full, height: full, borderRadius: full / 2, backgroundColor: colour }]} />
+        </View>
         {showName && (
           <Text
             numberOfLines={1}
@@ -68,19 +70,24 @@ export const PlacePin = memo(function PlacePin(props: PlacePinProps) {
   );
 });
 
-type StationPinProps = { name: string; latitude: number; longitude: number; colour: string };
+type HomePinProps = {
+  icon: 'home' | 'train';
+  title: string;
+  latitude: number;
+  longitude: number;
+  colour: string;
+};
 
-export function StationPin({ name, latitude, longitude, colour }: StationPinProps) {
+export function HomePin({ icon, title, latitude, longitude, colour }: HomePinProps) {
   const redraw = useRedraw(colour);
   return (
     <Marker
       coordinate={{ latitude, longitude }}
       anchor={{ x: 0.5, y: 0.5 }}
-      title={name}
-      description="Home station"
+      title={title}
       tracksViewChanges={redraw}>
-      <View style={[styles.station, { backgroundColor: colour }]} collapsable={false}>
-        <MaterialCommunityIcons name="train" size={18} color="#fff" />
+      <View style={[styles.home, { backgroundColor: colour }]} collapsable={false}>
+        <MaterialCommunityIcons name={icon} size={18} color="#fff" />
       </View>
     </Marker>
   );
@@ -88,10 +95,12 @@ export function StationPin({ name, latitude, longitude, colour }: StationPinProp
 
 const styles = StyleSheet.create({
   pin: { minWidth: 30, minHeight: 30, alignItems: 'center', justifyContent: 'center' },
+  // A thin dark edge, so the white one still shows up on light maps
+  ring: { padding: 1.5, borderRadius: 30, backgroundColor: 'rgba(0, 0, 0, 0.55)' },
   dot: { borderWidth: 2, borderColor: '#fff' },
   nameSpace: { height: 18 },
   name: { maxWidth: 160, paddingHorizontal: 4, fontSize: 12, fontWeight: '700', textShadowRadius: 4 },
-  station: {
+  home: {
     width: 30,
     height: 30,
     borderRadius: 9,

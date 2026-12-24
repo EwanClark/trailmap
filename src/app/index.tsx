@@ -7,37 +7,39 @@ import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArrowTarget, EdgeArrows } from '../components/EdgeArrows';
-import { dotSize, PlacePin, StationPin } from '../components/Pins';
+import { dotSize, HomePin, PlacePin } from '../components/Pins';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { TypePicker } from '../components/TypePicker';
 import type { FoundPlace } from '../lib/google';
 import { MAP_STYLES } from '../lib/mapStyles';
-import { Place, useApp } from '../lib/store';
+import { NORMAL_ZOOM, Place, useApp } from '../lib/store';
 
-// Roughly the whole of the UK, used until a home station is set
+// Roughly the whole of the UK, used until a home is set
 const UK = { latitude: 54.5, longitude: -3.5, latitudeDelta: 11, longitudeDelta: 11 };
-
-// How much of the area around the home station to show, about 13 km top to bottom
-const HOME_SIZE = 0.12;
 
 function around({ latitude, longitude }: { latitude: number; longitude: number }, size: number): Region {
   return { latitude, longitude, latitudeDelta: size, longitudeDelta: size };
 }
 
 export default function MapScreen() {
-  const { places, setPlaces, settings, lastRegion, colours, typeColour } = useApp();
-  const { homeStation } = settings;
+  const { places, setPlaces, settings, changeSettings, lastRegion, colours, typeColour } = useApp();
+  const { homeStation, homeAddress, openOn, customView, zoomFactor } = settings;
+  const home = openOn === 'home' ? (homeStation ?? homeAddress) : (homeAddress ?? homeStation);
+  // Opening where you left it still needs somewhere for the home button to go, so it uses the custom view if there is one
+  const wantsCustom = openOn === 'custom' || openOn === 'last';
+  const homeView = wantsCustom && customView ? customView : home && around(home, NORMAL_ZOOM / zoomFactor);
   const insets = useSafeAreaInsets();
   const map = useRef<MapView>(null);
 
   const [startRegion] = useState<Region>(() => {
-    if (settings.openOn === 'last' && lastRegion) return lastRegion;
-    return homeStation ? around(homeStation, HOME_SIZE) : UK;
+    if (openOn === 'last' && lastRegion) return lastRegion;
+    return homeView ?? UK;
   });
   const [region, setRegion] = useState(startRegion);
   const [screen, setScreen] = useState({ width: 0, height: 0 });
   const [draft, setDraft] = useState<Place | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [viewStep, setViewStep] = useState<'off' | 'moving' | 'saved'>('off');
 
   const selected = places.find((place) => place.id === selectedId);
   const open = draft ?? selected;
@@ -54,7 +56,7 @@ export default function MapScreen() {
   }
 
   // Opened from the Places tab. "at" changes each time, so the same place can be opened twice
-  const { place: openedId, at } = useLocalSearchParams<{ place?: string; at?: string }>();
+  const { place: openedId, at, setView } = useLocalSearchParams<{ place?: string; at?: string; setView?: string }>();
   useEffect(() => {
     const place = places.find((p) => p.id === openedId);
     if (!place) return;
@@ -62,12 +64,30 @@ export default function MapScreen() {
     goTo(place);
   }, [at]);
 
-  // Show the new home as soon as it's changed in Settings
-  const shownHome = useRef(homeStation?.id);
+  // Opened from Settings to set the custom view
   useEffect(() => {
-    if (homeStation && homeStation.id !== shownHome.current) goTo(homeStation, HOME_SIZE);
-    shownHome.current = homeStation?.id;
-  }, [homeStation]);
+    if (!setView) return;
+    close();
+    setViewStep('moving');
+    if (customView) map.current?.animateToRegion(customView, 600);
+  }, [setView]);
+
+  function saveView() {
+    changeSettings({ openOn: 'custom', customView: region });
+    setViewStep('saved');
+    setTimeout(() => setViewStep('off'), 1500);
+  }
+
+  function goHome() {
+    if (homeView) map.current?.animateToRegion(homeView, 600);
+  }
+
+  // Show the new home view as soon as it's changed in Settings
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (!firstRun.current && openOn !== 'last') goHome();
+    firstRun.current = false;
+  }, [homeView?.latitude, homeView?.longitude, homeView?.longitudeDelta]);
 
   function pickResult(found: FoundPlace) {
     goTo(found);
@@ -97,6 +117,7 @@ export default function MapScreen() {
 
   const arrowTargets: ArrowTarget[] = places.map((place) => ({ ...place, colour: typeColour(place.typeIds) }));
   if (homeStation) arrowTargets.push({ ...homeStation, id: 'home-station', colour: colours.accent });
+  if (homeAddress) arrowTargets.push({ ...homeAddress, id: 'home-address', colour: colours.accent });
 
   return (
     <View style={styles.screen} onLayout={(event) => setScreen(event.nativeEvent.layout)}>
@@ -134,11 +155,22 @@ export default function MapScreen() {
           />
         ))}
         {homeStation && (
-          <StationPin
+          <HomePin
             key="home-station"
-            name={homeStation.name}
+            icon="train"
+            title={homeStation.name}
             latitude={homeStation.latitude}
             longitude={homeStation.longitude}
+            colour={colours.accent}
+          />
+        )}
+        {homeAddress && (
+          <HomePin
+            key="home-address"
+            icon="home"
+            title="Home"
+            latitude={homeAddress.latitude}
+            longitude={homeAddress.longitude}
             colour={colours.accent}
           />
         )}
@@ -153,26 +185,48 @@ export default function MapScreen() {
           topSpace={insets.top + 80}
           onPress={(target) => {
             goTo(target);
-            if (target.id !== 'home-station') select(target.id);
+            if (!target.id.startsWith('home-')) select(target.id);
           }}
         />
       )}
 
-      <View style={[styles.top, { top: insets.top + 10 }]}>
-        <PlaceSearch placeholder="Find a spot" onPick={pickResult} />
-      </View>
+      {viewStep === 'off' && (
+        <View style={[styles.top, { top: insets.top + 10 }]}>
+          <PlaceSearch placeholder="Find a spot" onPick={pickResult} />
+        </View>
+      )}
 
       <View style={styles.bottom} pointerEvents="box-none">
-        {settings.showHomeButton && homeStation && (
+        {viewStep === 'off' && settings.showHomeButton && homeView && (
           <Pressable
             style={[styles.homeButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
             accessibilityLabel="Go home"
-            onPress={() => goTo(homeStation, HOME_SIZE)}>
+            onPress={goHome}>
             <MaterialCommunityIcons name="home" size={24} color={colours.accent} />
           </Pressable>
         )}
 
-        {open && (
+        {viewStep !== 'off' && (
+          <View style={[styles.viewBar, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+            <Text style={[styles.viewText, { color: colours.text }]}>
+              {viewStep === 'saved' ? 'Saved. The map will open here' : 'Move the map to how you like it'}
+            </Text>
+            {viewStep === 'saved' ? (
+              <MaterialCommunityIcons name="check-circle" size={24} color={colours.accent} />
+            ) : (
+              <>
+                <Pressable onPress={() => setViewStep('off')} hitSlop={10}>
+                  <Text style={{ color: colours.muted, fontWeight: '600' }}>Cancel</Text>
+                </Pressable>
+                <Pressable style={[styles.saveButton, { backgroundColor: colours.accent }]} onPress={saveView}>
+                  <Text style={styles.addText}>Save</Text>
+                </Pressable>
+              </>
+            )}
+          </View>
+        )}
+
+        {viewStep === 'off' && open && (
           <View style={[styles.card, { backgroundColor: colours.surface, borderColor: colours.line }]}>
             <View style={styles.cardTop}>
               <Text style={[styles.cardName, { color: colours.text }]}>{open.name}</Text>
@@ -212,6 +266,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  viewBar: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  viewText: { flex: 1, fontSize: 15 },
+  saveButton: { borderRadius: 14, paddingVertical: 10, paddingHorizontal: 18 },
   card: { borderRadius: 20, borderWidth: 1, padding: 16, gap: 12 },
   cardTop: { flexDirection: 'row', gap: 12 },
   cardName: { flex: 1, fontSize: 19, fontWeight: '700' },

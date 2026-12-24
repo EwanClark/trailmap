@@ -17,6 +17,8 @@ type Props = {
 
 const EDGE = 18;
 const SIZE = 28;
+// Places within this many degrees of each other share an arrow
+const SHARE_ANGLE = 20;
 
 // How far down the world map a latitude is, from 0 to 1
 function mapY(latitude: number) {
@@ -48,10 +50,15 @@ export function EdgeArrows({ targets, region, width, height, topSpace, onPress }
       };
     });
 
-  // Places in the same direction share one arrow, which goes to the nearest
-  const shown = arrows.filter(
-    (arrow, i) => !arrows.slice(0, i).some((other) => Math.hypot(other.x - arrow.x, other.y - arrow.y) < SIZE),
-  );
+  // Nearest first, so a shared arrow points to the closest place
+  const shown: typeof arrows = [];
+  for (const arrow of arrows) {
+    const shared = shown.some((other) => {
+      const turn = Math.abs(other.angle - arrow.angle);
+      return Math.min(turn, 360 - turn) < SHARE_ANGLE || Math.hypot(other.x - arrow.x, other.y - arrow.y) < SIZE;
+    });
+    if (!shared) shown.push(arrow);
+  }
 
   return shown.map(({ target, x, y, angle }) => (
     <Pressable
