@@ -14,15 +14,17 @@ These describe the finished app. They are not a to-do list, so don't build somet
 - **Use the real tools.** Create and install things with the official commands (`npx expo install`, `npm`). Don't hand-write config or files that a command would generate, and don't edit `package.json` versions by hand.
 - **Write code like a person would.** Simple and easy to read. No layers, helpers or folders until something needs them. Comment only when the reason isn't obvious.
 - **Keep the design clean.** The map is the main thing. Show the short answer first and the detail on tap.
+- **I like the shadcn look.** shadcn/ui itself is web only; React Native Reusables is the phone version. Only bring it in when a component is really needed, and ask first.
 - **Explain things plainly.** Short answers, no jargon.
 - **Never put keys or passwords in the code.** They go in `.env.local`, which git ignores.
 
 ## Git
 
-- Commit after each small step, once it works. One step per commit.
+- **Never commit or push unless told to.** A yes covers that one change only.
+- After a small change has been tried and I'm happy with it, ask if I want it committed and pushed.
+- One step per commit.
 - Short, plain messages in the style `feat: add pins to the map`. Use `feat`, `fix`, `docs` or `chore`.
 - Work on `main` for now.
-- Don't push unless asked.
 
 ## Commands
 

@@ -1,0 +1,13 @@
+export const ACCENTS = ['#2f9e44', '#f76707', '#4c82f7', '#9c5cf0', '#e64980'];
+
+export const TYPE_COLOURS = [
+  '#d9480f', '#f59f00', '#2f9e44', '#0ca678', '#1c7ed6',
+  '#7048e8', '#e64980', '#c92a2a', '#8d6e63', '#6b7078',
+];
+
+export function getColours(theme: 'dark' | 'light', accent: string) {
+  if (theme === 'dark') {
+    return { background: '#121417', surface: '#1f2227', text: '#e8e9ec', muted: '#9aa0a8', line: '#33373e', accent };
+  }
+  return { background: '#f6f5f2', surface: '#ffffff', text: '#1d1f23', muted: '#6b7078', line: '#e2e2de', accent };
+}

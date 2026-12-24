@@ -1,0 +1,100 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import type { Region } from 'react-native-maps';
+
+import type { FoundPlace } from './google';
+import type { MapStyleName } from './mapStyles';
+import { ACCENTS, getColours } from './theme';
+
+export type Place = FoundPlace & { typeIds: string[] };
+export type PlaceType = { id: string; name: string; colour: string };
+
+export type Settings = {
+  theme: 'dark' | 'light';
+  accent: string;
+  mapStyle: MapStyleName;
+  homeStation: FoundPlace | null;
+  openOn: 'home' | 'last';
+  showHomeButton: boolean;
+  showArrows: boolean;
+};
+
+const DEFAULT_SETTINGS: Settings = {
+  theme: 'dark',
+  accent: ACCENTS[0],
+  mapStyle: 'dark',
+  homeStation: null,
+  openOn: 'home',
+  showHomeButton: true,
+  showArrows: true,
+};
+
+const DEFAULT_TYPES: PlaceType[] = [
+  { id: 'bike-park', name: 'Bike park', colour: '#d9480f' },
+  { id: 'pump-track', name: 'Pump track', colour: '#1c7ed6' },
+  { id: 'jumps', name: 'Jumps', colour: '#2f9e44' },
+  { id: 'trails', name: 'Trails', colour: '#7048e8' },
+  { id: 'bike-shop', name: 'Bike shop', colour: '#f59f00' },
+  { id: 'other', name: 'Other', colour: '#6b7078' },
+];
+
+function useStore() {
+  const [loaded, setLoaded] = useState(false);
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [types, setTypes] = useState(DEFAULT_TYPES);
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [lastRegion, setLastRegion] = useState<Region | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      const [savedPlaces, savedTypes, savedSettings, savedRegion] = await Promise.all(
+        ['places', 'types', 'settings', 'lastRegion'].map((key) => AsyncStorage.getItem(key)),
+      );
+      // Places saved before types existed don't have any
+      if (savedPlaces) setPlaces(JSON.parse(savedPlaces).map((p: Place) => ({ ...p, typeIds: p.typeIds ?? [] })));
+      if (savedTypes) setTypes(JSON.parse(savedTypes));
+      if (savedSettings) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) });
+      if (savedRegion) setLastRegion(JSON.parse(savedRegion));
+      setLoaded(true);
+    }
+    load();
+  }, []);
+
+  useEffect(() => {
+    if (loaded) AsyncStorage.setItem('places', JSON.stringify(places));
+  }, [loaded, places]);
+
+  useEffect(() => {
+    if (loaded) AsyncStorage.setItem('types', JSON.stringify(types));
+  }, [loaded, types]);
+
+  useEffect(() => {
+    if (loaded) AsyncStorage.setItem('settings', JSON.stringify(settings));
+  }, [loaded, settings]);
+
+  return {
+    loaded,
+    places,
+    setPlaces,
+    types,
+    setTypes,
+    settings,
+    lastRegion,
+    changeSettings: (changes: Partial<Settings>) => setSettings((current) => ({ ...current, ...changes })),
+    colours: getColours(settings.theme, settings.accent),
+    typeColour: (typeIds: string[]) => types.find((type) => type.id === typeIds[0])?.colour ?? '#6b7078',
+  };
+}
+
+const StoreContext = createContext<ReturnType<typeof useStore> | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const store = useStore();
+  return <StoreContext.Provider value={store}>{store.loaded && children}</StoreContext.Provider>;
+}
+
+export function useApp() {
+  const store = useContext(StoreContext);
+  if (!store) throw new Error('useApp must be used inside StoreProvider');
+  return store;
+}
