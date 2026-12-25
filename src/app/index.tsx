@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +11,6 @@ import { dotSize, HomePin, PlacePin } from '../components/Pins';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { TypePicker } from '../components/TypePicker';
 import type { FoundPlace } from '../lib/google';
-import { MAP_STYLES } from '../lib/mapStyles';
 import { NORMAL_ZOOM, Place, useApp } from '../lib/store';
 
 // Roughly the whole of the UK, used until a home is set
@@ -43,7 +42,9 @@ export default function MapScreen() {
 
   const selected = places.find((place) => place.id === selectedId);
   const open = draft ?? selected;
-  const darkMap = MAP_STYLES[settings.mapStyle].dark;
+
+  // Google only picks its light or dark map when the map is created, so changing it makes a new map in the same spot
+  const mapStart = useMemo(() => region, [settings.theme]);
   const zoom = screen.width ? Math.log2((360 * screen.width) / 256 / region.longitudeDelta) : 0;
 
   const select = useCallback((id: string) => {
@@ -115,18 +116,22 @@ export default function MapScreen() {
     setSelectedId(null);
   }
 
-  const arrowTargets: ArrowTarget[] = places.map((place) => ({ ...place, colour: typeColour(place.typeIds) }));
+  const arrowTargets: ArrowTarget[] = places.map((place) => ({
+    ...place,
+    colour: place.typeIds.length ? typeColour(place.typeIds) : colours.muted,
+  }));
   if (homeStation) arrowTargets.push({ ...homeStation, id: 'home-station', colour: colours.accent });
   if (homeAddress) arrowTargets.push({ ...homeAddress, id: 'home-address', colour: colours.accent });
 
   return (
     <View style={styles.screen} onLayout={(event) => setScreen(event.nativeEvent.layout)}>
       <MapView
+        key={settings.theme}
         ref={map}
         style={styles.screen}
         provider={PROVIDER_GOOGLE}
-        initialRegion={startRegion}
-        customMapStyle={MAP_STYLES[settings.mapStyle].style}
+        initialRegion={mapStart}
+        userInterfaceStyle={settings.theme}
         toolbarEnabled={false}
         // The arrows are worked out for a flat map with north at the top
         rotateEnabled={false}
@@ -149,7 +154,7 @@ export default function MapScreen() {
             colour={typeColour(place.typeIds)}
             size={dotSize(zoom)}
             showName={zoom >= 13}
-            darkMap={darkMap}
+            darkMap={settings.theme === 'dark'}
             selected={place.id === open?.id}
             onPress={place === draft ? noop : select}
           />

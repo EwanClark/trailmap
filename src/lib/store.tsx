@@ -3,7 +3,6 @@ import { createContext, ReactNode, useContext, useEffect, useState } from 'react
 import type { Region } from 'react-native-maps';
 
 import type { FoundPlace } from './google';
-import type { MapStyleName } from './mapStyles';
 import { ACCENTS, getColours } from './theme';
 
 export type Place = FoundPlace & { typeIds: string[] };
@@ -12,7 +11,6 @@ export type PlaceType = { id: string; name: string; colour: string };
 export type Settings = {
   theme: 'dark' | 'light';
   accent: string;
-  mapStyle: MapStyleName;
   homeStation: FoundPlace | null;
   homeAddress: FoundPlace | null;
   openOn: 'home' | 'address' | 'custom' | 'last';
@@ -29,7 +27,6 @@ export const NORMAL_ZOOM = 0.06;
 const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
   accent: ACCENTS[0],
-  mapStyle: 'dark',
   homeStation: null,
   homeAddress: null,
   openOn: 'home',

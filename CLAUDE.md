@@ -13,6 +13,7 @@ These describe the finished app. They are not a to-do list, so don't build somet
 - **No extras.** Don't add features, screens, settings or packages that weren't asked for. Suggest them in a sentence instead.
 - **Use the real tools.** Create and install things with the official commands (`npx expo install`, `npm`). Don't hand-write config or files that a command would generate, and don't edit `package.json` versions by hand.
 - **Write code like a person would.** Simple and easy to read. No layers, helpers or folders until something needs them. Comment only when the reason isn't obvious.
+- **Use what's already made.** If Google, Expo or a library has a proper version of something, use that. Don't hand-make a copy, like picking map colours one by one.
 - **Keep the design clean.** The map is the main thing. Show the short answer first and the detail on tap.
 - **I like the shadcn look.** shadcn/ui itself is web only; React Native Reusables is the phone version. Only bring it in when a component is really needed, and ask first.
 - **Explain things plainly.** Short answers, no jargon.

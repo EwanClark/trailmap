@@ -7,11 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Choices, Swatches } from '../components/Choices';
 import { PlaceSearch } from '../components/PlaceSearch';
 import type { FoundPlace } from '../lib/google';
-import { MAP_STYLES, MapStyleName } from '../lib/mapStyles';
 import { NORMAL_ZOOM, Settings, useApp } from '../lib/store';
 import { ACCENTS } from '../lib/theme';
-
-const MAP_OPTIONS = (Object.keys(MAP_STYLES) as MapStyleName[]).map((value) => ({ value, label: MAP_STYLES[value].label }));
 
 const ZOOMS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 
@@ -64,11 +61,7 @@ export default function SettingsScreen() {
         <Toggle label="Arrows to places off screen" value={settings.showArrows} onChange={(showArrows) => changeSettings({ showArrows })} />
       </Section>
 
-      <Section title="Map colours">
-        <Choices options={MAP_OPTIONS} value={settings.mapStyle} onChange={(mapStyle) => changeSettings({ mapStyle })} />
-      </Section>
-
-      <Section title="App colours">
+      <Section title="Colours">
         <Choices
           options={[
             { value: 'dark', label: 'Dark' },

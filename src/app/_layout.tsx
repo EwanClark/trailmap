@@ -1,9 +1,10 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFonts } from 'expo-font';
-import { Tabs, usePathname } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { Appearance } from 'react-native';
 
-import { MAP_STYLES } from '../lib/mapStyles';
 import { StoreProvider, useApp } from '../lib/store';
 
 export default function RootLayout() {
@@ -19,8 +20,8 @@ export default function RootLayout() {
 
 function TabLayout() {
   const { colours, settings } = useApp();
-  const onMap = usePathname() === '/';
-  const dark = onMap ? MAP_STYLES[settings.mapStyle].dark : settings.theme === 'dark';
+  // Makes pop-ups and the keyboard match the app
+  useEffect(() => Appearance.setColorScheme(settings.theme), [settings.theme]);
 
   return (
     <>
@@ -54,7 +55,7 @@ function TabLayout() {
           }}
         />
       </Tabs>
-      <StatusBar style={dark ? 'light' : 'dark'} />
+      <StatusBar style={settings.theme === 'dark' ? 'light' : 'dark'} />
     </>
   );
 }
