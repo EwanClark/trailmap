@@ -36,7 +36,7 @@ function PlaceList() {
   const router = useRouter();
 
   if (places.length === 0) {
-    return <Text style={{ color: colours.muted }}>Nothing saved yet. Search for a spot on the map to add one.</Text>;
+    return <Text style={{ color: colours.muted }}>Nothing saved yet. Search for a spot on the map or drop a pin to add one.</Text>;
   }
 
   function confirmDelete(place: Place) {
@@ -65,11 +65,10 @@ function PlaceList() {
 }
 
 function TypeList() {
-  const { places, setPlaces, types, setTypes, colours } = useApp();
+  const { places, setPlaces, types, setTypes, newTypeColour, addType, colours } = useApp();
   const [colouringId, setColouringId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const ownTypes = types.filter((type) => type.id !== OTHER.id);
-  const newColour = TYPE_COLOURS[types.length % TYPE_COLOURS.length];
 
   // Leaving the tab finishes adding a type
   useFocusEffect(useCallback(() => () => setAdding(false), []));
@@ -97,11 +96,6 @@ function TypeList() {
     ]);
   }
 
-  function add(name: string) {
-    const newType = { id: String(Date.now()), name, colour: newColour };
-    setTypes((current) => [...current.filter((type) => type.id !== OTHER.id), newType, OTHER]);
-  }
-
   return (
     <>
       {ownTypes.map((type) => (
@@ -121,7 +115,7 @@ function TypeList() {
           )}
         </View>
       ))}
-      {adding && <NewType colour={newColour} onAdd={add} onDone={() => setAdding(false)} />}
+      {adding && <NewType colour={newTypeColour} onAdd={addType} onDone={() => setAdding(false)} />}
       <View style={[styles.row, { borderBottomColor: colours.line }]}>
         <View style={[styles.typeColour, { backgroundColor: OTHER.colour }]} />
         <Text style={[styles.grow, styles.name, { color: colours.text }]}>{OTHER.name}</Text>

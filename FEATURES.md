@@ -19,6 +19,13 @@ For Android and iPhone.
 
 More can be added when a feature needs one.
 
+## First time opening
+A quick look at what the app does, then a short setup, one thing at a time. Every step can be skipped and changed later in Settings:
+1. Home station
+2. Home address
+3. Dark or light, and a main colour
+4. How to add your first spot
+
 ## The screens
 
 ### 1. Map
@@ -53,7 +60,7 @@ There are two ways in, and both end at the same short form:
 - **Search:** find it on Google Maps by name, tap the result, add it
 - **Pan and pin:** move the map under a fixed centre pin, then press "Add here"
 
-Only a name and type are needed. Notes, photos and a rating can wait. A new place starts as **not rated**, not 3 stars.
+Only a name and type are needed, and you can add a new type right there. Notes, photos and a rating can wait. A new place starts as **not rated**, not 3 stars.
 
 ### 4. Filters
 - Type
@@ -65,10 +72,11 @@ Only a name and type are needed. Notes, photos and a rating can wait. A new plac
 - Types: add, rename, recolour, remove. "Other" is always there
 
 ### 6. Settings
-- Home station and home address, both optional
-- What the map opens on: home station, home address, where you left it, or a custom view you set on the map
-- How zoomed in it opens on your station or address
+- Home station and home address, both optional. Search for them, or use your location to find them
+- What the map opens on: your current location, or a set place. Set places are your home station, home address, where you left it, or a custom view you set on the map
+- How zoomed in it opens
 - Dark or light, and a main colour
+- Go through the first-time setup again
 
 ## The features
 
@@ -86,7 +94,8 @@ Only a name and type are needed. Notes, photos and a rating can wait. A new plac
 ### Getting there
 
 **Home station**
-- Optional. Choose any station by searching for it; nothing is built in
+- Optional. Choose any station by searching for it, or pick from the closest ones to you
+- Your location is only asked for when you pick something that needs it
 
 **Home address**
 - Optional, and private to you

@@ -2,7 +2,17 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +21,7 @@ import { dotSize, HomePin, PlacePin } from '../components/Pins';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { TypePicker } from '../components/TypePicker';
 import type { FoundPlace } from '../lib/google';
+import { getPosition, isLocationAllowed } from '../lib/location';
 import { NORMAL_ZOOM, OTHER, Place, useApp } from '../lib/store';
 
 // Roughly the whole of the UK, used until a home is set
@@ -22,7 +33,7 @@ function around({ latitude, longitude }: { latitude: number; longitude: number }
 
 export default function MapScreen() {
   const { places, setPlaces, types, settings, changeSettings, lastRegion, colours, typeColour } = useApp();
-  const { homeStation, homeAddress, openOn, customView, zoomFactor } = settings;
+  const { homeStation, homeAddress, openOnMe, openOn, customView, zoomFactor } = settings;
   const home = openOn === 'home' ? homeStation : (homeAddress ?? homeStation);
   // Opening where you left it still needs somewhere for the home button to go, so it uses the custom view if there is one
   const wantsCustom = openOn === 'custom' || openOn === 'last';
@@ -31,17 +42,22 @@ export default function MapScreen() {
   const map = useRef<MapView>(null);
 
   const [startRegion] = useState<Region>(() => {
-    if (openOn === 'last' && lastRegion) return lastRegion;
+    // Finding you takes a moment, so it starts where you left it
+    if ((openOnMe || openOn === 'last') && lastRegion) return lastRegion;
     return homeView ?? UK;
   });
   const [region, setRegion] = useState(startRegion);
   const [screen, setScreen] = useState({ width: 0, height: 0 });
   const [draft, setDraft] = useState<Place | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [viewStep, setViewStep] = useState<'off' | 'moving' | 'saved'>('off');
+  const [mode, setMode] = useState<'normal' | 'settingView' | 'viewSaved' | 'droppingPin'>('normal');
+  const [showMe, setShowMe] = useState(false);
+  const [findingMe, setFindingMe] = useState(false);
 
   const selected = places.find((place) => place.id === selectedId);
   const open = draft ?? selected;
+  // Places from Google already have a name, a dropped pin needs one
+  const naming = draft?.id.startsWith('pin-') ?? false;
 
   // Google only picks its light or dark map when the map is created, so changing it makes a new map in the same spot
   const mapStart = useMemo(() => region, [settings.theme]);
@@ -69,12 +85,17 @@ export default function MapScreen() {
   useEffect(() => {
     if (!setView) return;
     close();
-    setViewStep('moving');
+    setMode('settingView');
     if (customView) map.current?.animateToRegion(customView, 600);
   }, [setView]);
 
-  // Leaving the tab cancels setting the custom view
-  useFocusEffect(useCallback(() => () => setViewStep('off'), []));
+  useFocusEffect(
+    useCallback(() => {
+      isLocationAllowed().then(setShowMe);
+      // Leaving the tab cancels setting the custom view or dropping a pin
+      return () => setMode('normal');
+    }, []),
+  );
 
   // A type can be deleted in the Places tab while a new place is still open here
   useEffect(() => {
@@ -83,12 +104,58 @@ export default function MapScreen() {
 
   function saveView() {
     changeSettings({ openOn: 'custom', customView: region });
-    setViewStep('saved');
-    setTimeout(() => setViewStep('off'), 1500);
+    setMode('viewSaved');
+    setTimeout(() => setMode('normal'), 1500);
   }
 
   function goHome() {
     if (homeView) map.current?.animateToRegion(homeView, 600);
+  }
+
+  async function goToMe() {
+    setFindingMe(true);
+    try {
+      const position = await getPosition();
+      setShowMe(true);
+      goTo(position);
+    } catch (e) {
+      Alert.alert("Can't show where you are", (e as Error).message);
+    }
+    setFindingMe(false);
+  }
+
+  // Only when the app opens, and not if you've already started using the map
+  const opened = useRef(false);
+  const touched = useRef(false);
+  async function openWhereIAm() {
+    if (opened.current) return;
+    opened.current = true;
+    if (!openOnMe || !(await isLocationAllowed())) return;
+    try {
+      const position = await getPosition();
+      if (!touched.current) goTo(position, NORMAL_ZOOM / zoomFactor);
+    } catch {
+      // It stays where you left it. The "where am I" button says what's wrong
+    }
+  }
+
+  function startPin() {
+    close();
+    setMode('droppingPin');
+  }
+
+  function cancelPin() {
+    close();
+    setMode('normal');
+  }
+
+  async function dropPin() {
+    const camera = await map.current?.getCamera();
+    if (!camera) return;
+    const { latitude, longitude } = camera.center;
+    setSelectedId(null);
+    setDraft({ id: `pin-${Date.now()}`, name: '', address: '', latitude, longitude, typeIds: [] });
+    setMode('normal');
   }
 
   // Show the new home view as soon as it's changed in Settings
@@ -110,7 +177,8 @@ export default function MapScreen() {
 
   function addDraft() {
     if (!draft) return;
-    setPlaces([...places, draft]);
+    setPlaces([...places, { ...draft, name: draft.name.trim() }]);
+    Keyboard.dismiss();
     select(draft.id);
   }
 
@@ -128,12 +196,20 @@ export default function MapScreen() {
     setSelectedId(null);
   }
 
+  let addLabel = 'Add place';
+  if (draft?.typeIds.length === 0) addLabel = 'Pick a type to add it';
+  if (draft?.name.trim() === '') addLabel = 'Give it a name to add it';
+  const canAdd = addLabel === 'Add place';
+
   const arrowTargets: ArrowTarget[] = places.map((place) => ({ ...place, colour: typeColour(place.typeIds) }));
   if (homeStation) arrowTargets.push({ ...homeStation, id: 'home-station', colour: colours.accent });
   if (homeAddress) arrowTargets.push({ ...homeAddress, id: 'home-address', colour: colours.accent });
 
   return (
-    <View style={styles.screen} onLayout={(event) => setScreen(event.nativeEvent.layout)}>
+    <View
+      style={styles.screen}
+      onLayout={(event) => setScreen(event.nativeEvent.layout)}
+      onTouchStart={() => (touched.current = true)}>
       <MapView
         key={settings.theme}
         ref={map}
@@ -142,16 +218,22 @@ export default function MapScreen() {
         initialRegion={mapStart}
         userInterfaceStyle={settings.theme}
         toolbarEnabled={false}
+        showsUserLocation={showMe}
+        showsMyLocationButton={false}
         // The arrows are worked out for a flat map with north at the top
         rotateEnabled={false}
         pitchEnabled={false}
+        onMapReady={openWhereIAm}
         onRegionChange={setRegion}
         onRegionChangeComplete={(newRegion) => {
           setRegion(newRegion);
           AsyncStorage.setItem('lastRegion', JSON.stringify(newRegion));
         }}
         onPress={(event) => {
-          if (event.nativeEvent.action !== 'marker-press') close();
+          if (event.nativeEvent.action === 'marker-press') return;
+          // Tapping away from the keyboard shouldn't lose what you're adding
+          if (naming || Keyboard.isVisible()) Keyboard.dismiss();
+          else close();
         }}>
         {(draft ? [...places, draft] : places).map((place) => (
           <PlacePin
@@ -204,32 +286,72 @@ export default function MapScreen() {
         />
       )}
 
-      {viewStep === 'off' && (
+      {mode === 'normal' && (
         <View style={[styles.top, { top: insets.top + 10 }]}>
           <PlaceSearch placeholder="Find a spot" onPick={pickResult} />
         </View>
       )}
 
-      <View style={styles.bottom} pointerEvents="box-none">
-        {viewStep === 'off' && settings.showHomeButton && homeView && (
+      {mode === 'droppingPin' && (
+        <View style={styles.centre} pointerEvents="none">
+          <MaterialCommunityIcons name="map-marker" size={48} color={colours.accent} style={styles.centrePin} />
+        </View>
+      )}
+
+      <KeyboardAvoidingView style={styles.bottom} behavior="padding" pointerEvents="box-none">
+        {mode !== 'viewSaved' && (
           <Pressable
-            style={[styles.homeButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
+            style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
+            accessibilityLabel="Go to where I am"
+            disabled={findingMe}
+            onPress={goToMe}>
+            {findingMe ? (
+              <ActivityIndicator color={colours.accent} />
+            ) : (
+              <MaterialCommunityIcons name="crosshairs-gps" size={24} color={colours.accent} />
+            )}
+          </Pressable>
+        )}
+        {mode === 'normal' && settings.showHomeButton && homeView && (
+          <Pressable
+            style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
             accessibilityLabel="Go home"
             onPress={goHome}>
             <MaterialCommunityIcons name="home" size={24} color={colours.accent} />
           </Pressable>
         )}
 
-        {viewStep !== 'off' && (
+        {mode === 'normal' && !open && (
+          <Pressable
+            style={[styles.roundButton, { backgroundColor: colours.accent, borderColor: colours.accent }]}
+            accessibilityLabel="Drop a pin"
+            onPress={startPin}>
+            <MaterialCommunityIcons name="map-marker-plus" size={24} color="#fff" />
+          </Pressable>
+        )}
+
+        {mode === 'droppingPin' && (
+          <View style={[styles.viewBar, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+            <Text style={[styles.viewText, { color: colours.text }]}>Move the map to put the pin on your spot</Text>
+            <Pressable onPress={cancelPin} hitSlop={10}>
+              <Text style={{ color: colours.muted, fontWeight: '600' }}>Cancel</Text>
+            </Pressable>
+            <Pressable style={[styles.saveButton, { backgroundColor: colours.accent }]} onPress={dropPin}>
+              <Text style={styles.addText}>Add here</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {(mode === 'settingView' || mode === 'viewSaved') && (
           <View style={[styles.viewBar, { backgroundColor: colours.surface, borderColor: colours.line }]}>
             <Text style={[styles.viewText, { color: colours.text }]}>
-              {viewStep === 'saved' ? 'Saved. The map will open here' : 'Move the map to how you like it'}
+              {mode === 'viewSaved' ? 'Saved. The map will open here' : 'Move the map to how you like it'}
             </Text>
-            {viewStep === 'saved' ? (
+            {mode === 'viewSaved' ? (
               <MaterialCommunityIcons name="check-circle" size={24} color={colours.accent} />
             ) : (
               <>
-                <Pressable onPress={() => setViewStep('off')} hitSlop={10}>
+                <Pressable onPress={() => setMode('normal')} hitSlop={10}>
                   <Text style={{ color: colours.muted, fontWeight: '600' }}>Cancel</Text>
                 </Pressable>
                 <Pressable style={[styles.saveButton, { backgroundColor: colours.accent }]} onPress={saveView}>
@@ -240,10 +362,22 @@ export default function MapScreen() {
           </View>
         )}
 
-        {viewStep === 'off' && open && (
+        {mode === 'normal' && open && (
           <View style={[styles.card, { backgroundColor: colours.surface, borderColor: colours.line }]}>
             <View style={styles.cardTop}>
-              <Text style={[styles.cardName, { color: colours.text }]}>{open.name}</Text>
+              {draft && naming ? (
+                <TextInput
+                  key={draft.id}
+                  style={[styles.cardName, styles.nameBox, { color: colours.text }]}
+                  placeholder="Name this spot"
+                  placeholderTextColor={colours.muted}
+                  autoFocus
+                  value={draft.name}
+                  onChangeText={(name) => setDraft({ ...draft, name })}
+                />
+              ) : (
+                <Text style={[styles.cardName, { color: colours.text }]}>{open.name}</Text>
+              )}
               <Pressable onPress={close} hitSlop={12} accessibilityLabel="Close">
                 <MaterialCommunityIcons name="close" size={22} color={colours.muted} />
               </Pressable>
@@ -252,15 +386,15 @@ export default function MapScreen() {
             <TypePicker selected={open.typeIds} onChange={changeTypes} />
             {draft && (
               <Pressable
-                style={[styles.addButton, { backgroundColor: colours.accent, opacity: draft.typeIds.length ? 1 : 0.4 }]}
-                disabled={draft.typeIds.length === 0}
+                style={[styles.addButton, { backgroundColor: colours.accent, opacity: canAdd ? 1 : 0.4 }]}
+                disabled={!canAdd}
                 onPress={addDraft}>
-                <Text style={styles.addText}>{draft.typeIds.length ? 'Add place' : 'Pick a type to add it'}</Text>
+                <Text style={styles.addText}>{addLabel}</Text>
               </Pressable>
             )}
           </View>
         )}
-      </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -271,7 +405,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   top: { position: 'absolute', left: 12, right: 12 },
   bottom: { position: 'absolute', left: 12, right: 12, bottom: 12, gap: 12 },
-  homeButton: {
+  centre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  // Lifted so the tip of the pin is in the middle, not the centre of the icon
+  centrePin: { transform: [{ translateY: -20 }] },
+  roundButton: {
     alignSelf: 'flex-end',
     width: 48,
     height: 48,
@@ -295,6 +432,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 20, borderWidth: 1, padding: 16, gap: 12 },
   cardTop: { flexDirection: 'row', gap: 12 },
   cardName: { flex: 1, fontSize: 19, fontWeight: '700' },
+  nameBox: { padding: 0 },
   addButton: { borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
   addText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 });
