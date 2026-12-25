@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Keyboard, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, BackHandler, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { confirmDelete, Place, useApp } from '../lib/store';
 import { NameInput } from './NameInput';
@@ -56,6 +56,12 @@ export const PlaceSheet = memo(function PlaceSheet({ place, mapHeight, topSpace,
 
   function close(speed = 0) {
     moveTo(height, speed, onClose);
+  }
+
+  function rename() {
+    // An iPhone's keyboard would cover the small card. Android moves it up by itself
+    if (Platform.OS === 'ios') open();
+    setRenaming(true);
   }
 
   // Slides away first, and still deletes if the slide gets interrupted
@@ -151,7 +157,9 @@ export const PlaceSheet = memo(function PlaceSheet({ place, mapHeight, topSpace,
                   style={styles.name}
                 />
               ) : (
-                <Text style={[styles.name, { color: colours.text }]}>{place.name}</Text>
+                <Text style={[styles.name, styles.nameText, { color: colours.text }]} accessibilityHint="Tap to rename" onPress={rename}>
+                  {place.name}
+                </Text>
               )}
               <View style={styles.details}>
                 <View style={[styles.dot, { backgroundColor: typeColour(place.typeIds) }]} />
@@ -161,11 +169,6 @@ export const PlaceSheet = memo(function PlaceSheet({ place, mapHeight, topSpace,
                 </Text>
               </View>
             </View>
-            {isOpen && !renaming && (
-              <Pressable onPress={() => setRenaming(true)} hitSlop={8} accessibilityLabel="Rename">
-                <MaterialCommunityIcons name="pencil-outline" size={22} color={colours.muted} />
-              </Pressable>
-            )}
             <Pressable
               onPress={() => confirmDelete(place, slideAwayAndDelete)}
               hitSlop={8}
@@ -202,6 +205,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 18 },
   grow: { flex: 1 },
   name: { padding: 0, fontSize: 21, fontWeight: '700' },
+  // Only as wide as the name, so tapping beside it still opens the card
+  nameText: { alignSelf: 'flex-start' },
   details: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   types: { flexShrink: 1, fontSize: 15 },

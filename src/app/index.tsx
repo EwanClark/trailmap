@@ -18,6 +18,7 @@ import MapView, { LatLng, PROVIDER_GOOGLE, Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArrowTarget, EdgeArrows } from '../components/EdgeArrows';
+import { NameInput } from '../components/NameInput';
 import { Dot, GroupPin, HomePin, PlacePin } from '../components/Pins';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { PlaceSheet } from '../components/PlaceSheet';
@@ -474,7 +475,12 @@ export default function MapScreen() {
                   onChangeText={(name) => setDraft({ ...draft, name })}
                 />
               ) : (
-                <Text style={[styles.cardName, { color: colours.text }]}>{draft.name}</Text>
+                <NameInput
+                  key={draft.id}
+                  name={draft.name}
+                  onChange={(name) => setDraft({ ...draft, name })}
+                  style={[styles.cardName, styles.nameBox]}
+                />
               )}
               <Pressable onPress={close} hitSlop={12} accessibilityLabel="Close">
                 <MaterialCommunityIcons name="close" size={22} color={colours.muted} />

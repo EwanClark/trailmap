@@ -11,7 +11,8 @@ For Android and iPhone.
 3. **Everything about a place lives in that place.** Weather, trains, photos and rating are not scattered across the app.
 4. **Anyone can use it first time.** It works like the apps people already know, with the same words, swipes and buttons.
 5. **It feels smooth.** Things follow your finger and never jump or lag.
-6. **Empty things stay small.** With no photos there's no big empty photo box, just a way to add one.
+6. **Tap the thing to change it.** Tap a name and start typing, wherever you see it. No edit buttons.
+7. **Empty things stay small.** With no photos there's no big empty photo box, just a way to add one.
 
 ## Tabs
 
@@ -58,7 +59,8 @@ Tap a pin and a card slides up. The map stays visible behind it. It's one card: 
 2. Weather and conditions
 3. Getting there
 4. Rating and notes
-5. Edit and delete
+
+Tap the name to change it. The bin deletes the place, and both work without opening the card first.
 
 ### 3. Add a place
 There are three ways in, and all end at the same short form:

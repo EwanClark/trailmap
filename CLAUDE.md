@@ -30,6 +30,7 @@ Working isn't enough. It should feel as good to use as the best apps people alre
 - **Things grow and move, they don't get swapped.** Opening a card makes that card bigger. It never brings up a different one.
 - **Smooth, always.** Movement follows your finger, starts straight away and never jumps. Aim for 120 fps.
 - **Fewer taps.** Don't make someone press a button when a swipe or a good default would do.
+- **Tap the thing to change it.** Tap a name to rename it. No separate edit button, and no having to open something else first.
 - **Use the words other apps use.** Short and professional: "Current location", not "Where I am".
 - **Don't go over the top.** Clean and quick beats fancy.
 
