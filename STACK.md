@@ -6,7 +6,7 @@
 - **Expo (React Native) + TypeScript:** the app itself, for Android and iPhone
 - **Expo Router:** the tabs and screens
 - **react-native-maps:** the Google map and pins
-- **@gorhom/bottom-sheet:** the card that slides up
+- **Expo Image Picker and File System:** choosing photos and keeping them on your phone
 - **TanStack Query:** keeps a copy on your phone for when there's no signal
 
 **Your data**

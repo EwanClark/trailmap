@@ -19,10 +19,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowTarget, EdgeArrows } from '../components/EdgeArrows';
 import { dotSize, HomePin, PlacePin } from '../components/Pins';
 import { PlaceSearch } from '../components/PlaceSearch';
+import { PlaceSheet } from '../components/PlaceSheet';
 import { TypePicker } from '../components/TypePicker';
 import type { FoundPlace } from '../lib/google';
 import { getPosition, isLocationAllowed } from '../lib/location';
-import { NORMAL_ZOOM, OTHER, Place, useApp } from '../lib/store';
+import { NORMAL_ZOOM, Place, useApp } from '../lib/store';
 
 // Roughly the whole of the UK, used until a home is set
 const UK = { latitude: 54.5, longitude: -3.5, latitudeDelta: 11, longitudeDelta: 11 };
@@ -52,6 +53,7 @@ export default function MapScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<'normal' | 'settingView' | 'viewSaved' | 'droppingPin'>('normal');
   const [showMe, setShowMe] = useState(false);
+  const [cardHeight, setCardHeight] = useState(0);
   const [findingMe, setFindingMe] = useState(false);
 
   const selected = places.find((place) => place.id === selectedId);
@@ -62,6 +64,11 @@ export default function MapScreen() {
   // Google only picks its light or dark map when the map is created, so changing it makes a new map in the same spot
   const mapStart = useMemo(() => region, [settings.theme]);
   const zoom = screen.width ? Math.log2((360 * screen.width) / 256 / region.longitudeDelta) : 0;
+
+  const close = useCallback(() => {
+    setDraft(null);
+    setSelectedId(null);
+  }, []);
 
   const select = useCallback((id: string) => {
     setDraft(null);
@@ -182,19 +189,7 @@ export default function MapScreen() {
     select(draft.id);
   }
 
-  function changeTypes(typeIds: string[]) {
-    if (draft) {
-      setDraft({ ...draft, typeIds });
-      return;
-    }
-    const newTypeIds = typeIds.length ? typeIds : [OTHER.id];
-    setPlaces(places.map((place) => (place.id === selectedId ? { ...place, typeIds: newTypeIds } : place)));
-  }
-
-  function close() {
-    setDraft(null);
-    setSelectedId(null);
-  }
+  const showCard = mode === 'normal' && !draft && selected !== undefined;
 
   let addLabel = 'Add place';
   if (draft?.typeIds.length === 0) addLabel = 'Pick a type to add it';
@@ -298,7 +293,7 @@ export default function MapScreen() {
         </View>
       )}
 
-      <KeyboardAvoidingView style={styles.bottom} behavior="padding" pointerEvents="box-none">
+      <KeyboardAvoidingView style={[styles.bottom, showCard && { bottom: cardHeight + 12 }]} behavior="padding" pointerEvents="box-none">
         {mode !== 'viewSaved' && (
           <Pressable
             style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
@@ -362,10 +357,10 @@ export default function MapScreen() {
           </View>
         )}
 
-        {mode === 'normal' && open && (
+        {mode === 'normal' && draft && (
           <View style={[styles.card, { backgroundColor: colours.surface, borderColor: colours.line }]}>
             <View style={styles.cardTop}>
-              {draft && naming ? (
+              {naming ? (
                 <TextInput
                   key={draft.id}
                   style={[styles.cardName, styles.nameBox, { color: colours.text }]}
@@ -376,25 +371,33 @@ export default function MapScreen() {
                   onChangeText={(name) => setDraft({ ...draft, name })}
                 />
               ) : (
-                <Text style={[styles.cardName, { color: colours.text }]}>{open.name}</Text>
+                <Text style={[styles.cardName, { color: colours.text }]}>{draft.name}</Text>
               )}
               <Pressable onPress={close} hitSlop={12} accessibilityLabel="Close">
                 <MaterialCommunityIcons name="close" size={22} color={colours.muted} />
               </Pressable>
             </View>
-            {open.address !== '' && <Text style={{ color: colours.muted }}>{open.address}</Text>}
-            <TypePicker selected={open.typeIds} onChange={changeTypes} />
-            {draft && (
-              <Pressable
-                style={[styles.addButton, { backgroundColor: colours.accent, opacity: canAdd ? 1 : 0.4 }]}
-                disabled={!canAdd}
-                onPress={addDraft}>
-                <Text style={styles.addText}>{addLabel}</Text>
-              </Pressable>
-            )}
+            {draft.address !== '' && <Text style={{ color: colours.muted }}>{draft.address}</Text>}
+            <TypePicker selected={draft.typeIds} onChange={(typeIds) => setDraft({ ...draft, typeIds })} />
+            <Pressable
+              style={[styles.addButton, { backgroundColor: colours.accent, opacity: canAdd ? 1 : 0.4 }]}
+              disabled={!canAdd}
+              onPress={addDraft}>
+              <Text style={styles.addText}>{addLabel}</Text>
+            </Pressable>
           </View>
         )}
       </KeyboardAvoidingView>
+
+      {showCard && screen.height > 0 && (
+        <PlaceSheet
+          place={selected}
+          mapHeight={screen.height}
+          topSpace={insets.top + 70}
+          onClose={close}
+          onSmallHeight={setCardHeight}
+        />
+      )}
     </View>
   );
 }

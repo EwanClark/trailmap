@@ -5,7 +5,7 @@ import type { Region } from 'react-native-maps';
 import type { FoundPlace } from './google';
 import { ACCENTS, getColours, TYPE_COLOURS } from './theme';
 
-export type Place = FoundPlace & { typeIds: string[] };
+export type Place = FoundPlace & { typeIds: string[]; ridden?: boolean; notes?: string; photos?: string[] };
 export type PlaceType = { id: string; name: string; colour: string };
 
 export type Settings = {
@@ -109,10 +109,15 @@ function useStore() {
     return newType.id;
   }
 
+  function changePlace(id: string, changes: Partial<Place>) {
+    setPlaces((current) => current.map((place) => (place.id === id ? { ...place, ...changes } : place)));
+  }
+
   return {
     loaded,
     places,
     setPlaces,
+    changePlace,
     types,
     setTypes,
     newTypeColour,

@@ -5,6 +5,8 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choices, Swatches } from '../components/Choices';
+import { NameInput } from '../components/NameInput';
+import { deletePhoto } from '../lib/photos';
 import { OTHER, Place, PlaceType, useApp } from '../lib/store';
 import { TYPE_COLOURS } from '../lib/theme';
 
@@ -39,10 +41,15 @@ function PlaceList() {
     return <Text style={{ color: colours.muted }}>Nothing saved yet. Search for a spot on the map or drop a pin to add one.</Text>;
   }
 
+  function remove(place: Place) {
+    setPlaces(places.filter((p) => p.id !== place.id));
+    place.photos?.forEach(deletePhoto);
+  }
+
   function confirmDelete(place: Place) {
     Alert.alert(`Delete ${place.name}?`, 'This removes it from your map.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => setPlaces(places.filter((p) => p.id !== place.id)) },
+      { text: 'Delete', style: 'destructive', onPress: () => remove(place) },
     ]);
   }
 
@@ -107,7 +114,7 @@ function TypeList() {
               style={[styles.typeColour, { backgroundColor: type.colour }]}
               onPress={() => setColouringId(colouringId === type.id ? null : type.id)}
             />
-            <TypeName name={type.name} onChange={(name) => change(type.id, { name })} />
+            <NameInput name={type.name} onChange={(name) => change(type.id, { name })} style={[styles.grow, styles.name]} />
             <DeleteButton label={`Delete ${type.name}`} onPress={() => confirmDelete(type)} />
           </View>
           {colouringId === type.id && (
@@ -153,28 +160,6 @@ function NewType({ colour, onAdd, onDone }: { colour: string; onAdd: (name: stri
         onBlur={onDone}
       />
     </View>
-  );
-}
-
-// The box can be empty while typing, but the type keeps its old name until there's a new one
-function TypeName({ name, onChange }: { name: string; onChange: (name: string) => void }) {
-  const { colours } = useApp();
-  const [text, setText] = useState(name);
-  const [oldName, setOldName] = useState(name);
-
-  return (
-    <TextInput
-      style={[styles.grow, styles.name, { color: colours.text }]}
-      value={text}
-      placeholder={oldName}
-      placeholderTextColor={colours.muted}
-      onFocus={() => setOldName(name)}
-      onChangeText={(newText) => {
-        setText(newText);
-        onChange(newText.trim() || oldName);
-      }}
-      onBlur={() => setText(name)}
-    />
   );
 }
 
