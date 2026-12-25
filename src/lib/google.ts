@@ -38,3 +38,33 @@ export async function getPlace(suggestion: Suggestion): Promise<FoundPlace> {
 
   return { ...suggestion, latitude: data.location.latitude, longitude: data.location.longitude };
 }
+
+// The closest few train stations, nearest first
+export async function getNearbyStations({ latitude, longitude }: { latitude: number; longitude: number }): Promise<FoundPlace[]> {
+  const response = await fetch(`${URL}/places:searchNearby`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Goog-Api-Key': KEY,
+      'X-Goog-FieldMask': 'places.id,places.displayName,places.shortFormattedAddress,places.location',
+    },
+    body: JSON.stringify({
+      includedTypes: ['train_station'],
+      maxResultCount: 4,
+      rankPreference: 'DISTANCE',
+      regionCode: 'GB',
+      // 50 km is the furthest Google allows
+      locationRestriction: { circle: { center: { latitude, longitude }, radius: 50000 } },
+    }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error?.message ?? 'Search failed');
+
+  return (data.places ?? []).map((place: any) => ({
+    id: place.id,
+    name: place.displayName.text,
+    address: place.shortFormattedAddress ?? '',
+    latitude: place.location.latitude,
+    longitude: place.location.longitude,
+  }));
+}

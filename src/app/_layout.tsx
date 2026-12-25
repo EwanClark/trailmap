@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Appearance, Keyboard } from 'react-native';
 
+import { Welcome } from '../components/Welcome';
 import { StoreProvider, useApp } from '../lib/store';
 
 export default function RootLayout() {
@@ -31,36 +32,40 @@ function TabLayout() {
 
   return (
     <>
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: colours.accent,
-          tabBarInactiveTintColor: colours.muted,
-          tabBarStyle: { backgroundColor: colours.surface, borderTopColor: colours.line },
-          sceneStyle: { backgroundColor: colours.background },
-        }}>
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: 'Map',
-            tabBarIcon: ({ focused }) => <TabIcon name="map-outline" focused={focused} />,
-          }}
-        />
-        <Tabs.Screen
-          name="places"
-          options={{
-            title: 'Places',
-            tabBarIcon: ({ focused }) => <TabIcon name="format-list-bulleted" focused={focused} />,
-          }}
-        />
-        <Tabs.Screen
-          name="settings"
-          options={{
-            title: 'Settings',
-            tabBarIcon: ({ focused }) => <TabIcon name="cog-outline" focused={focused} />,
-          }}
-        />
-      </Tabs>
+      {settings.welcomed ? (
+        <Tabs
+          screenOptions={{
+            headerShown: false,
+            tabBarActiveTintColor: colours.accent,
+            tabBarInactiveTintColor: colours.muted,
+            tabBarStyle: { backgroundColor: colours.surface, borderTopColor: colours.line },
+            sceneStyle: { backgroundColor: colours.background },
+          }}>
+          <Tabs.Screen
+            name="index"
+            options={{
+              title: 'Map',
+              tabBarIcon: ({ focused }) => <TabIcon name="map-outline" focused={focused} />,
+            }}
+          />
+          <Tabs.Screen
+            name="places"
+            options={{
+              title: 'Places',
+              tabBarIcon: ({ focused }) => <TabIcon name="format-list-bulleted" focused={focused} />,
+            }}
+          />
+          <Tabs.Screen
+            name="settings"
+            options={{
+              title: 'Settings',
+              tabBarIcon: ({ focused }) => <TabIcon name="cog-outline" focused={focused} />,
+            }}
+          />
+        </Tabs>
+      ) : (
+        <Welcome />
+      )}
       <StatusBar style={settings.theme === 'dark' ? 'light' : 'dark'} />
     </>
   );

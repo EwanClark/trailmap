@@ -11,12 +11,15 @@ type Props = {
   autoFocus?: boolean;
   onPick: (place: FoundPlace) => void;
   onLeftEmpty?: () => void;
+  // Adds a "Use my location" button that shows what this finds
+  findNearMe?: () => Promise<FoundPlace[]>;
 };
 
-export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLeftEmpty }: Props) {
+export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLeftEmpty, findNearMe }: Props) {
   const { colours } = useApp();
   const [search, setSearch] = useState('');
-  const [results, setResults] = useState<Suggestion[]>([]);
+  const [results, setResults] = useState<(Suggestion | FoundPlace)[]>([]);
+  const [finding, setFinding] = useState(false);
   const [error, setError] = useState('');
 
   // Wait for a pause in typing, so it isn't asking Google on every letter
@@ -41,10 +44,24 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
     };
   }, [search, onlyStations]);
 
-  async function pick(suggestion: Suggestion) {
+  async function findMe() {
+    setFinding(true);
+    setError('');
+    try {
+      const found = await findNearMe!();
+      setResults(found);
+      if (found.length === 0) setError("Couldn't find anything near you. Try searching instead.");
+      Keyboard.dismiss();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setFinding(false);
+  }
+
+  async function pick(suggestion: Suggestion | FoundPlace) {
     Keyboard.dismiss();
     try {
-      const place = await getPlace(suggestion);
+      const place = 'latitude' in suggestion ? suggestion : await getPlace(suggestion);
       setSearch('');
       onPick(place);
     } catch (e) {
@@ -64,7 +81,8 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
           value={search}
           onChangeText={setSearch}
           onBlur={() => {
-            if (search.trim() === '') onLeftEmpty?.();
+            // Asking to use your location closes the keyboard too, and that isn't leaving
+            if (search.trim() === '' && !finding && results.length === 0) onLeftEmpty?.();
           }}
         />
         {search !== '' && (
@@ -73,6 +91,12 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
           </Pressable>
         )}
       </View>
+      {findNearMe && search === '' && results.length === 0 && (
+        <Pressable style={[styles.nearMe, { borderTopColor: colours.line }]} disabled={finding} onPress={findMe}>
+          <MaterialCommunityIcons name="crosshairs-gps" size={20} color={colours.accent} />
+          <Text style={{ color: colours.accent, fontWeight: '600' }}>{finding ? 'Finding you...' : 'Use my location'}</Text>
+        </Pressable>
+      )}
       {error !== '' && <Text style={styles.error}>{error}</Text>}
       {results.map((result) => (
         <Pressable key={result.id} style={[styles.result, { borderTopColor: colours.line }]} onPress={() => pick(result)}>
@@ -89,6 +113,7 @@ const styles = StyleSheet.create({
   row: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   input: { flex: 1, fontSize: 16 },
   error: { paddingHorizontal: 16, paddingBottom: 12, color: '#ff6b6b' },
+  nearMe: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 16, borderTopWidth: 1 },
   result: { paddingVertical: 11, paddingHorizontal: 16, borderTopWidth: 1 },
   name: { fontSize: 16 },
 });

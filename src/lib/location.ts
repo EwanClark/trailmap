@@ -1,0 +1,48 @@
+import * as Location from 'expo-location';
+
+import { FoundPlace, getNearbyStations } from './google';
+
+export async function isLocationAllowed() {
+  const { granted } = await Location.getForegroundPermissionsAsync();
+  return granted;
+}
+
+export async function askForLocation() {
+  const { granted } = await Location.requestForegroundPermissionsAsync();
+  if (!granted) throw new Error("Trailmap isn't allowed to use your location. You can allow it in your phone's settings.");
+}
+
+export async function getPosition() {
+  await askForLocation();
+  try {
+    const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+    return coords;
+  } catch {
+    throw new Error("Couldn't find where you are. Check location is turned on.");
+  }
+}
+
+export async function findMyStations(): Promise<FoundPlace[]> {
+  return getNearbyStations(await getPosition());
+}
+
+export async function findMyAddress(): Promise<FoundPlace[]> {
+  const { latitude, longitude, accuracy } = await getPosition();
+  // Phones can give just a rough area, which would come out as someone else's house
+  if (accuracy && accuracy > 100) {
+    throw new Error("Your phone only gave a rough location. Allow precise location in your phone's settings, or search instead.");
+  }
+  const [found] = await Location.reverseGeocodeAsync({ latitude, longitude });
+  if (!found) return [];
+
+  const street = [found.streetNumber, found.street].filter(Boolean).join(' ');
+  return [
+    {
+      id: 'my-location',
+      name: street || found.name || 'Where I am now',
+      address: [found.city, found.postalCode].filter(Boolean).join(', '),
+      latitude,
+      longitude,
+    },
+  ];
+}

@@ -24,7 +24,13 @@
     },
     "plugins": [
       "expo-font",
-      "expo-router"
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Trailmap uses your location to find your home station and address."
+        }
+      ]
     ]
   }
 }

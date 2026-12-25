@@ -1,12 +1,12 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { ReactNode, useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { ReactNode } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choices, Swatches } from '../components/Choices';
-import { PlaceSearch } from '../components/PlaceSearch';
-import type { FoundPlace } from '../lib/google';
+import { HomePlace } from '../components/HomePlace';
+import { askForLocation } from '../lib/location';
 import { NORMAL_ZOOM, Settings, useApp } from '../lib/store';
 import { ACCENTS } from '../lib/theme';
 
@@ -23,22 +23,11 @@ export default function SettingsScreen() {
       <Text style={[styles.title, { color: colours.text }]}>Settings</Text>
 
       <Section title="Home station (optional)">
-        <HomePlace
-          icon="train"
-          placeholder="Search for your station"
-          onlyStations
-          place={settings.homeStation}
-          onChange={(homeStation) => changeSettings({ homeStation })}
-        />
+        <HomePlace kind="station" />
       </Section>
 
       <Section title="Home address (optional)">
-        <HomePlace
-          icon="home"
-          placeholder="Search for your address"
-          place={settings.homeAddress}
-          onChange={(homeAddress) => changeSettings({ homeAddress })}
-        />
+        <HomePlace kind="address" />
       </Section>
 
       <MapOpensOn />
@@ -59,6 +48,10 @@ export default function SettingsScreen() {
         />
         <Swatches options={ACCENTS} value={settings.accent} onChange={(accent) => changeSettings({ accent })} />
       </Section>
+
+      <Pressable style={[styles.setup, { borderColor: colours.line }]} onPress={() => changeSettings({ welcomed: false })}>
+        <Text style={{ color: colours.accent, fontWeight: '600' }}>Go through setup again</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -73,67 +66,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-type HomePlaceProps = {
-  icon: 'home' | 'train';
-  placeholder: string;
-  onlyStations?: boolean;
-  place: FoundPlace | null;
-  onChange: (place: FoundPlace | null) => void;
-};
-
-function HomePlace({ icon, placeholder, onlyStations, place, onChange }: HomePlaceProps) {
-  const { colours } = useApp();
-  const [changing, setChanging] = useState(false);
-
-  // Go back to the current one when leaving the tab
-  useFocusEffect(useCallback(() => () => setChanging(false), []));
-
-  function pick(newPlace: FoundPlace) {
-    onChange(newPlace);
-    setChanging(false);
-  }
-
-  if (!place) return <PlaceSearch placeholder={placeholder} onlyStations={onlyStations} onPick={pick} />;
-
-  // The search takes the place of the current one, so it doesn't look like you're adding a second
-  if (changing) {
-    return (
-      <View style={styles.changing}>
-        <View style={styles.search}>
-          <PlaceSearch
-            placeholder={place.name}
-            onlyStations={onlyStations}
-            autoFocus
-            onPick={pick}
-            onLeftEmpty={() => setChanging(false)}
-          />
-        </View>
-        <Pressable style={styles.cancel} onPress={() => setChanging(false)} hitSlop={10}>
-          <Text style={{ color: colours.accent, fontWeight: '600' }}>Cancel</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  return (
-    <View style={styles.row}>
-      <MaterialCommunityIcons name={icon} size={22} color={colours.accent} />
-      <Text style={[styles.label, { color: colours.text }]}>{place.name}</Text>
-      <Pressable onPress={() => setChanging(true)} hitSlop={10}>
-        <Text style={{ color: colours.accent, fontWeight: '600' }}>Change</Text>
-      </Pressable>
-      <Pressable onPress={() => onChange(null)} hitSlop={10} accessibilityLabel={`Remove ${place.name}`}>
-        <MaterialCommunityIcons name="trash-can-outline" size={22} color={colours.muted} />
-      </Pressable>
-    </View>
-  );
-}
-
 const OPEN_ON_LABELS = { home: 'Station', address: 'Address', custom: 'Custom', last: 'Where I left it' };
 
 function MapOpensOn() {
   const { settings, changeSettings, colours } = useApp();
-  const { openOn, homeStation, homeAddress, customView } = settings;
+  const { openOnMe, openOn, homeStation, homeAddress, customView } = settings;
   const router = useRouter();
 
   const options: Settings['openOn'][] = ['last', 'custom'];
@@ -145,17 +82,39 @@ function MapOpensOn() {
     router.navigate({ pathname: '/', params: { setView: String(Date.now()) } });
   }
 
+  async function chooseMe() {
+    try {
+      await askForLocation();
+      changeSettings({ openOnMe: true });
+    } catch (e) {
+      Alert.alert("Can't open where you are", (e as Error).message);
+    }
+  }
+
   return (
     <Section title="Map opens on">
       <Choices
-        options={options.map((value) => ({ value, label: OPEN_ON_LABELS[value] }))}
-        value={openOn}
+        options={[
+          { value: 'me', label: 'Current location' },
+          { value: 'set', label: 'Set place' },
+        ]}
+        value={openOnMe ? 'me' : 'set'}
         onChange={(value) => {
-          if (value === 'custom' && !customView) setOnMap();
-          else changeSettings({ openOn: value });
+          if (value === 'me') chooseMe();
+          else changeSettings({ openOnMe: false });
         }}
       />
-      {openOn === 'custom' && (
+      {!openOnMe && (
+        <Choices
+          options={options.map((value) => ({ value, label: OPEN_ON_LABELS[value] }))}
+          value={openOn}
+          onChange={(value) => {
+            if (value === 'custom' && !customView) setOnMap();
+            else changeSettings({ openOn: value });
+          }}
+        />
+      )}
+      {!openOnMe && openOn === 'custom' && (
         <View style={styles.row}>
           <Text style={[styles.label, { color: colours.text }]}>Your saved view</Text>
           <Pressable onPress={setOnMap} hitSlop={12}>
@@ -163,7 +122,7 @@ function MapOpensOn() {
           </Pressable>
         </View>
       )}
-      {(openOn === 'home' || openOn === 'address') && <Zoom />}
+      {(openOnMe || openOn === 'home' || openOn === 'address') && <Zoom />}
     </Section>
   );
 }
@@ -220,9 +179,7 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 14, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   label: { flex: 1, fontSize: 16 },
-  changing: { flexDirection: 'row', gap: 12 },
-  search: { flex: 1 },
-  cancel: { height: 48, justifyContent: 'center' },
   factor: { minWidth: 48, textAlign: 'center', fontSize: 16, fontWeight: '600' },
+  setup: { alignItems: 'center', paddingVertical: 13, borderRadius: 14, borderWidth: 1 },
   zoomButton: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

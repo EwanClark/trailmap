@@ -3,16 +3,19 @@ import { createContext, ReactNode, useContext, useEffect, useState } from 'react
 import type { Region } from 'react-native-maps';
 
 import type { FoundPlace } from './google';
-import { ACCENTS, getColours } from './theme';
+import { ACCENTS, getColours, TYPE_COLOURS } from './theme';
 
 export type Place = FoundPlace & { typeIds: string[] };
 export type PlaceType = { id: string; name: string; colour: string };
 
 export type Settings = {
+  welcomed: boolean;
   theme: 'dark' | 'light';
   accent: string;
   homeStation: FoundPlace | null;
   homeAddress: FoundPlace | null;
+  // Opens where you are instead of on the set place below
+  openOnMe: boolean;
   openOn: 'home' | 'address' | 'custom' | 'last';
   customView: Region | null;
   // 1 is normal, 2 is twice as close
@@ -25,10 +28,12 @@ export type Settings = {
 export const NORMAL_ZOOM = 0.06;
 
 const DEFAULT_SETTINGS: Settings = {
+  welcomed: false,
   theme: 'dark',
   accent: ACCENTS[0],
   homeStation: null,
   homeAddress: null,
+  openOnMe: false,
   openOn: 'home',
   customView: null,
   zoomFactor: 1,
@@ -96,12 +101,22 @@ function useStore() {
     if (loaded) AsyncStorage.setItem('settings', JSON.stringify(settings));
   }, [loaded, settings]);
 
+  const newTypeColour = TYPE_COLOURS[types.length % TYPE_COLOURS.length];
+
+  function addType(name: string) {
+    const newType = { id: String(Date.now()), name, colour: newTypeColour };
+    setTypes((current) => [...current.filter((type) => type.id !== OTHER.id), newType, OTHER]);
+    return newType.id;
+  }
+
   return {
     loaded,
     places,
     setPlaces,
     types,
     setTypes,
+    newTypeColour,
+    addType,
     settings: { ...settings, openOn: getOpenOn(settings) },
     lastRegion,
     changeSettings: (changes: Partial<Settings>) => setSettings((current) => ({ ...current, ...changes })),
