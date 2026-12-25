@@ -15,6 +15,7 @@ These describe the finished app. They are not a to-do list, so don't build somet
 - **Write code like a person would.** Simple and easy to read. No layers, helpers or folders until something needs them. Comment only when the reason isn't obvious.
 - **Use what's already made.** If Google, Expo or a library has a proper version of something, use that. Don't hand-make a copy, like picking map colours one by one.
 - **Keep the design clean.** The map is the main thing. Show the short answer first and the detail on tap.
+- **Typing should just work.** When a button adds or changes something you type, put the cursor in the box straight away. If it's left empty, keep the old value, or don't add anything if it's new. Closing the keyboard or changing tab counts as finishing.
 - **I like the shadcn look.** shadcn/ui itself is web only; React Native Reusables is the phone version. Only bring it in when a component is really needed, and ask first.
 - **Explain things plainly.** Short answers, no jargon.
 - **Never put keys or passwords in the code.** They go in `.env.local`, which git ignores.
