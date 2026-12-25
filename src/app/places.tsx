@@ -6,8 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choices, Swatches } from '../components/Choices';
 import { NameInput } from '../components/NameInput';
-import { deletePhoto } from '../lib/photos';
-import { OTHER, Place, PlaceType, useApp } from '../lib/store';
+import { confirmDelete, OTHER, PlaceType, useApp } from '../lib/store';
 import { TYPE_COLOURS } from '../lib/theme';
 
 export default function PlacesScreen() {
@@ -34,23 +33,11 @@ export default function PlacesScreen() {
 }
 
 function PlaceList() {
-  const { places, setPlaces, types, typeColour, colours } = useApp();
+  const { places, deletePlace, types, typeColour, colours } = useApp();
   const router = useRouter();
 
   if (places.length === 0) {
     return <Text style={{ color: colours.muted }}>Nothing saved yet. Search for a spot on the map or drop a pin to add one.</Text>;
-  }
-
-  function remove(place: Place) {
-    setPlaces(places.filter((p) => p.id !== place.id));
-    place.photos?.forEach(deletePhoto);
-  }
-
-  function confirmDelete(place: Place) {
-    Alert.alert(`Delete ${place.name}?`, 'This removes it from your map.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => remove(place) },
-    ]);
   }
 
   return places.map((place) => (
@@ -66,7 +53,7 @@ function PlaceList() {
           </Text>
         </View>
       </Pressable>
-      <DeleteButton label={`Delete ${place.name}`} onPress={() => confirmDelete(place)} />
+      <DeleteButton label={`Delete ${place.name}`} onPress={() => confirmDelete(place, () => deletePlace(place))} />
     </View>
   ));
 }

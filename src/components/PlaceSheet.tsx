@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Keyboard, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Place, useApp } from '../lib/store';
+import { confirmDelete, Place, useApp } from '../lib/store';
 import { NameInput } from './NameInput';
 import { PlaceDetails } from './PlaceDetails';
 
@@ -19,7 +19,7 @@ type Props = {
 
 // One card for a place. It sits small at the bottom of the map and follows your finger up to show everything
 export const PlaceSheet = memo(function PlaceSheet({ place, mapHeight, topSpace, onClose, onSmallHeight }: Props) {
-  const { types, changePlace, typeColour, colours } = useApp();
+  const { types, changePlace, deletePlace, typeColour, colours } = useApp();
   const height = mapHeight - topSpace;
   const [top] = useState(() => new Animated.Value(height));
   const [smallHeight, setSmallHeight] = useState(0);
@@ -56,6 +56,14 @@ export const PlaceSheet = memo(function PlaceSheet({ place, mapHeight, topSpace,
 
   function close(speed = 0) {
     moveTo(height, speed, onClose);
+  }
+
+  // Slides away first, and still deletes if the slide gets interrupted
+  function slideAwayAndDelete() {
+    Animated.timing(top, { toValue: height, duration: 200, useNativeDriver: true }).start(() => {
+      deletePlace(place);
+      onClose();
+    });
   }
 
   // Start small, including when a different place is picked
@@ -154,11 +162,17 @@ export const PlaceSheet = memo(function PlaceSheet({ place, mapHeight, topSpace,
               </View>
             </View>
             {isOpen && !renaming && (
-              <Pressable onPress={() => setRenaming(true)} hitSlop={10} accessibilityLabel="Rename">
+              <Pressable onPress={() => setRenaming(true)} hitSlop={8} accessibilityLabel="Rename">
                 <MaterialCommunityIcons name="pencil-outline" size={22} color={colours.muted} />
               </Pressable>
             )}
-            <Pressable onPress={() => close()} hitSlop={10} accessibilityLabel="Close">
+            <Pressable
+              onPress={() => confirmDelete(place, slideAwayAndDelete)}
+              hitSlop={8}
+              accessibilityLabel={`Delete ${place.name}`}>
+              <MaterialCommunityIcons name="trash-can-outline" size={22} color={colours.muted} />
+            </Pressable>
+            <Pressable onPress={() => close()} hitSlop={8} accessibilityLabel="Close">
               <MaterialCommunityIcons name="close" size={24} color={colours.muted} />
             </Pressable>
           </View>

@@ -420,14 +420,23 @@ export default function MapScreen() {
         )}
 
         {mode === 'droppingPin' && (
-          <View style={[styles.viewBar, { backgroundColor: colours.surface, borderColor: colours.line }]}>
-            <Text style={[styles.viewText, { color: colours.text }]}>Move the map to put the pin on your spot</Text>
-            <Pressable onPress={cancelPin} hitSlop={10}>
-              <Text style={{ color: colours.muted, fontWeight: '600' }}>Cancel</Text>
-            </Pressable>
-            <Pressable style={[styles.saveButton, { backgroundColor: colours.accent }]} onPress={dropPin}>
-              <Text style={styles.addText}>Add here</Text>
-            </Pressable>
+          <View style={[styles.card, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+            <View style={styles.hint}>
+              <MaterialCommunityIcons name="gesture-tap-hold" size={24} color={colours.accent} />
+              <Text style={[styles.viewText, { color: colours.text, fontWeight: '600' }]}>Hold down on the map to drop a pin</Text>
+            </View>
+            <View style={styles.hint}>
+              <MaterialCommunityIcons name="cursor-move" size={24} color={colours.muted} />
+              <Text style={[styles.viewText, { color: colours.muted }]}>Or move and zoom the map, then tap Add here</Text>
+            </View>
+            <View style={styles.pinButtons}>
+              <Pressable onPress={cancelPin} hitSlop={10}>
+                <Text style={{ color: colours.muted, fontWeight: '600' }}>Cancel</Text>
+              </Pressable>
+              <Pressable style={[styles.saveButton, { backgroundColor: colours.accent }]} onPress={dropPin}>
+                <Text style={styles.addText}>Add here</Text>
+              </Pressable>
+            </View>
           </View>
         )}
 
@@ -523,6 +532,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   viewText: { flex: 1, fontSize: 15 },
+  hint: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  pinButtons: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 20 },
   saveButton: { borderRadius: 14, paddingVertical: 10, paddingHorizontal: 18 },
   card: { borderRadius: 20, borderWidth: 1, padding: 16, gap: 12 },
   cardTop: { flexDirection: 'row', gap: 12 },

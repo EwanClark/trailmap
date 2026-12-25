@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { Alert } from 'react-native';
 import type { Region } from 'react-native-maps';
 
 import type { FoundPlace } from './google';
+import { deletePhoto } from './photos';
 import { ACCENTS, getColours, TYPE_COLOURS } from './theme';
 
 export type Place = FoundPlace & { typeIds: string[]; ridden?: boolean; notes?: string; photos?: string[] };
@@ -66,6 +68,13 @@ function getOpenOn({ openOn, homeStation, homeAddress, customView }: Settings): 
   return 'last';
 }
 
+export function confirmDelete(place: Place, onDelete: () => void) {
+  Alert.alert(`Delete ${place.name}?`, 'This removes it from your map.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Delete', style: 'destructive', onPress: onDelete },
+  ]);
+}
+
 function useStore() {
   const [loaded, setLoaded] = useState(false);
   const [places, setPlaces] = useState<Place[]>([]);
@@ -113,11 +122,17 @@ function useStore() {
     setPlaces((current) => current.map((place) => (place.id === id ? { ...place, ...changes } : place)));
   }
 
+  function deletePlace(place: Place) {
+    setPlaces((current) => current.filter((p) => p.id !== place.id));
+    place.photos?.forEach(deletePhoto);
+  }
+
   return {
     loaded,
     places,
     setPlaces,
     changePlace,
+    deletePlace,
     types,
     setTypes,
     newTypeColour,
