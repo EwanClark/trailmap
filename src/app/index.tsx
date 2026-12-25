@@ -7,22 +7,24 @@ import {
   Alert,
   Keyboard,
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
+import MapView, { LatLng, PROVIDER_GOOGLE, Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArrowTarget, EdgeArrows } from '../components/EdgeArrows';
-import { dotSize, HomePin, PlacePin } from '../components/Pins';
+import { Dot, GroupPin, HomePin, PlacePin } from '../components/Pins';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { PlaceSheet } from '../components/PlaceSheet';
 import { TypePicker } from '../components/TypePicker';
 import type { FoundPlace } from '../lib/google';
-import { getPosition, isLocationAllowed } from '../lib/location';
+import { Group, groupPins, HOME, MAX_ZOOM, pinScale, pixelsApart, STATION, ZOOM_STEP } from '../lib/groups';
+import { followMe, getPosition, isLocationAllowed } from '../lib/location';
 import { NORMAL_ZOOM, Place, useApp } from '../lib/store';
 
 // Roughly the whole of the UK, used until a home is set
@@ -52,7 +54,9 @@ export default function MapScreen() {
   const [draft, setDraft] = useState<Place | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<'normal' | 'settingView' | 'viewSaved' | 'droppingPin'>('normal');
+  const [typeNameFirst, setTypeNameFirst] = useState(true);
   const [showMe, setShowMe] = useState(false);
+  const [me, setMe] = useState<LatLng | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
   const [findingMe, setFindingMe] = useState(false);
 
@@ -64,6 +68,47 @@ export default function MapScreen() {
   // Google only picks its light or dark map when the map is created, so changing it makes a new map in the same spot
   const mapStart = useMemo(() => region, [settings.theme]);
   const zoom = screen.width ? Math.log2((360 * screen.width) / 256 / region.longitudeDelta) : 0;
+  // Names show at one zoom and hide at a slightly lower one, so they can't flicker on and off in between
+  const [showNames, setShowNames] = useState(false);
+  useEffect(() => setShowNames((showing) => zoom >= (showing ? 12.5 : 13)), [zoom]);
+
+  // Places on top of each other become one pin with a number
+  const { groups, single } = useMemo(() => {
+    const pins: { id: string; latitude: number; longitude: number }[] = [...places];
+    if (homeAddress) pins.push({ ...homeAddress, id: HOME });
+    if (homeStation) pins.push({ ...homeStation, id: STATION });
+    return groupPins(pins);
+  }, [places, homeAddress, homeStation]);
+  // The zoom the pins are drawn for, in small steps. Like the names, it waits a bit before switching
+  const [pinZoom, setPinZoom] = useState(0);
+  useEffect(() => {
+    const nearest = Math.min(MAX_ZOOM, Math.max(0, Math.round(zoom / ZOOM_STEP) * ZOOM_STEP));
+    setPinZoom((current) => (Math.abs(zoom - current) < 0.17 ? current : nearest));
+  }, [zoom]);
+
+  const scale = pinScale(pinZoom);
+
+  const homeGroup = groups.find((group) => group.shownOn === HOME && group.zooms.has(pinZoom));
+  const stationGroup = groups.find((group) => group.shownOn === STATION && group.zooms.has(pinZoom));
+
+  const stationHidden = homeGroup?.ids.includes(STATION) ?? false;
+
+  // Google always draws your blue dot on top, so when it would cover home or the station it goes on their pin instead
+  useFocusEffect(useCallback(() => (showMe ? followMe(setMe) : undefined), [showMe]));
+  const [meAt, setMeAt] = useState<string | null>(null);
+  useEffect(() => {
+    setMeAt((current) => {
+      const covers = (id: string, pin: LatLng | null) =>
+        me !== null && pin !== null && pixelsApart(me, pin, zoom) < (current === id ? 30 : 24);
+      if (covers(HOME, homeAddress)) return HOME;
+      if (!stationHidden && covers(STATION, homeStation)) return STATION;
+      return null;
+    });
+  }, [me, zoom, homeAddress, homeStation, stationHidden]);
+
+  const openGroup = useCallback((group: Group) => {
+    map.current?.animateCamera({ center: group, zoom: group.splitsAt }, { duration: 500 });
+  }, []);
 
   const close = useCallback(() => {
     setDraft(null);
@@ -159,7 +204,25 @@ export default function MapScreen() {
   async function dropPin() {
     const camera = await map.current?.getCamera();
     if (!camera) return;
-    const { latitude, longitude } = camera.center;
+    setTypeNameFirst(true);
+    newPlaceAt(camera.center);
+  }
+
+  // Holding the map drops a pin there, like Google Maps. Holding somewhere else moves it
+  function holdMap(spot: LatLng) {
+    if (mode === 'settingView' || mode === 'viewSaved') return;
+    if (draft && naming) {
+      setDraft({ ...draft, latitude: spot.latitude, longitude: spot.longitude });
+    } else {
+      // The keyboard would cover the map while you're still getting the pin in the right place
+      setTypeNameFirst(false);
+      newPlaceAt(spot);
+    }
+    // The bottom half is where the card goes, so bring the pin out from behind it
+    if (spot.latitude < region.latitude) map.current?.animateCamera({ center: spot }, { duration: 300 });
+  }
+
+  function newPlaceAt({ latitude, longitude }: LatLng) {
     setSelectedId(null);
     setDraft({ id: `pin-${Date.now()}`, name: '', address: '', latitude, longitude, typeIds: [] });
     setMode('normal');
@@ -197,8 +260,8 @@ export default function MapScreen() {
   const canAdd = addLabel === 'Add place';
 
   const arrowTargets: ArrowTarget[] = places.map((place) => ({ ...place, colour: typeColour(place.typeIds) }));
-  if (homeStation) arrowTargets.push({ ...homeStation, id: 'home-station', colour: colours.accent });
-  if (homeAddress) arrowTargets.push({ ...homeAddress, id: 'home-address', colour: colours.accent });
+  if (homeStation) arrowTargets.push({ ...homeStation, id: STATION, colour: colours.accent });
+  if (homeAddress) arrowTargets.push({ ...homeAddress, id: HOME, colour: colours.accent });
 
   return (
     <View
@@ -213,7 +276,7 @@ export default function MapScreen() {
         initialRegion={mapStart}
         userInterfaceStyle={settings.theme}
         toolbarEnabled={false}
-        showsUserLocation={showMe}
+        showsUserLocation={showMe && !meAt}
         showsMyLocationButton={false}
         // The arrows are worked out for a flat map with north at the top
         rotateEnabled={false}
@@ -224,6 +287,7 @@ export default function MapScreen() {
           setRegion(newRegion);
           AsyncStorage.setItem('lastRegion', JSON.stringify(newRegion));
         }}
+        onLongPress={(event) => holdMap(event.nativeEvent.coordinate)}
         onPress={(event) => {
           if (event.nativeEvent.action === 'marker-press') return;
           // Tapping away from the keyboard shouldn't lose what you're adding
@@ -238,31 +302,54 @@ export default function MapScreen() {
             latitude={place.latitude}
             longitude={place.longitude}
             colour={typeColour(place.typeIds)}
-            size={dotSize(zoom)}
-            showName={zoom >= 13}
+            scale={scale}
+            visible={place === draft || place.id === open?.id || single.get(pinZoom)?.has(place.id) === true}
+            showName={showNames}
             darkMap={settings.theme === 'dark'}
             selected={place.id === open?.id}
             onPress={place === draft ? noop : select}
           />
         ))}
+        {groups.map(
+          (group) =>
+            !group.shownOn && (
+              <GroupPin
+                key={`group-${group.id}`}
+                group={group}
+                scale={scale}
+                visible={group.zooms.has(pinZoom)}
+                onPress={openGroup}
+              />
+            ),
+        )}
         {homeStation && (
           <HomePin
-            key="home-station"
+            key={STATION}
             icon="train"
+            visible={!stationHidden}
+            meHere={meAt === STATION}
+            group={stationGroup}
+            onOpenGroup={openGroup}
             title={homeStation.name}
             latitude={homeStation.latitude}
             longitude={homeStation.longitude}
             colour={colours.accent}
+            scale={scale}
           />
         )}
         {homeAddress && (
           <HomePin
-            key="home-address"
+            key={HOME}
             icon="home"
+            visible
+            meHere={meAt === HOME}
+            group={homeGroup}
+            onOpenGroup={openGroup}
             title="Home"
             latitude={homeAddress.latitude}
             longitude={homeAddress.longitude}
             colour={colours.accent}
+            scale={scale}
           />
         )}
       </MapView>
@@ -289,11 +376,18 @@ export default function MapScreen() {
 
       {mode === 'droppingPin' && (
         <View style={styles.centre} pointerEvents="none">
-          <MaterialCommunityIcons name="map-marker" size={48} color={colours.accent} style={styles.centrePin} />
+          {/* The same dot it turns into once it's dropped */}
+          <View style={{ transform: [{ scale }] }}>
+            <Dot colour={typeColour([])} selected />
+          </View>
         </View>
       )}
 
-      <KeyboardAvoidingView style={[styles.bottom, showCard && { bottom: cardHeight + 12 }]} behavior="padding" pointerEvents="box-none">
+      <KeyboardAvoidingView
+        style={[styles.bottom, showCard && { bottom: cardHeight + 12 }]}
+        // Android already shrinks the app to fit the keyboard, so doing it here too would push the card up twice
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        pointerEvents="box-none">
         {mode !== 'viewSaved' && (
           <Pressable
             style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
@@ -366,7 +460,7 @@ export default function MapScreen() {
                   style={[styles.cardName, styles.nameBox, { color: colours.text }]}
                   placeholder="Name this spot"
                   placeholderTextColor={colours.muted}
-                  autoFocus
+                  autoFocus={typeNameFirst}
                   value={draft.name}
                   onChangeText={(name) => setDraft({ ...draft, name })}
                 />
@@ -409,8 +503,6 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', left: 12, right: 12 },
   bottom: { position: 'absolute', left: 12, right: 12, bottom: 12, gap: 12 },
   centre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  // Lifted so the tip of the pin is in the middle, not the centre of the icon
-  centrePin: { transform: [{ translateY: -20 }] },
   roundButton: {
     alignSelf: 'flex-end',
     width: 48,

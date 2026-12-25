@@ -34,7 +34,10 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 - Full-size Google map showing your places as pins
 - Search bar at the top
 - Add button, filter button and "where am I" button
-- Pins are coloured dots that grow as you zoom in, with names when you're close
+- Pins are coloured dots that get slightly smaller as you zoom out, with names that fade in when you're close
+- Places on top of each other join into one pin with a number; tap it to zoom in and split them up
+- Home always shows, then your station. A small number on the pin says how many others are under it
+- When you're at home or your station, your blue dot moves to the corner of the pin so you can still see what it is
 - Dot colour shows the type of place
 - Your home station and home address have their own pins
 - A go home button, which you can turn off
@@ -58,9 +61,10 @@ Tap a pin and a card slides up. The map stays visible behind it. It's one card: 
 5. Edit and delete
 
 ### 3. Add a place
-There are two ways in, and both end at the same short form:
+There are three ways in, and all end at the same short form:
 - **Search:** find it on Google Maps by name, tap the result, add it
-- **Pan and pin:** move the map under a fixed centre pin, then press "Add here"
+- **Hold the map:** a pin drops where you hold, and holding somewhere else moves it
+- **Pan and pin:** press the pin button, move the map under a fixed centre pin, then press "Add here"
 
 Only a name and type are needed, and you can add a new type right there. Notes, photos and a rating can wait. A new place starts as **not rated**, not 3 stars.
 

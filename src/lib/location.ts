@@ -22,6 +22,19 @@ export async function getPosition() {
   }
 }
 
+// Calls onMove as you move about. Returns a way to stop
+export function followMe(onMove: (coords: Location.LocationObjectCoords) => void) {
+  const watching = Location.watchPositionAsync(
+    { accuracy: Location.Accuracy.High, distanceInterval: 10 },
+    ({ coords }) => onMove(coords),
+  );
+  // Without a location there's just nothing to follow
+  watching.catch(() => {});
+  return () => {
+    watching.then((watch) => watch.remove()).catch(() => {});
+  };
+}
+
 export async function findMyStations(): Promise<FoundPlace[]> {
   return getNearbyStations(await getPosition());
 }
