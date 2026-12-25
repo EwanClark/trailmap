@@ -5,6 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Appearance, Keyboard } from 'react-native';
 
+import { Dialog } from '../components/Dialog';
+import { Tappable } from '../components/Tappable';
 import { Welcome } from '../components/Welcome';
 import { StoreProvider, useApp } from '../lib/store';
 
@@ -36,6 +38,8 @@ function TabLayout() {
         <Tabs
           screenOptions={{
             headerShown: false,
+            // Presses like the app's other buttons. The tab bar asks for Android's big ripple, so that's turned off
+            tabBarButton: ({ ref, ...props }) => <Tappable {...props} android_ripple={undefined} />,
             tabBarActiveTintColor: colours.accent,
             tabBarInactiveTintColor: colours.muted,
             tabBarStyle: { backgroundColor: colours.surface, borderTopColor: colours.line },
@@ -66,6 +70,7 @@ function TabLayout() {
       ) : (
         <Welcome />
       )}
+      <Dialog />
       <StatusBar style={settings.theme === 'dark' ? 'light' : 'dark'} />
     </>
   );

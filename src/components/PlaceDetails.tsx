@@ -1,43 +1,46 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { deletePhoto, photoUri, pickPhotos } from '../lib/photos';
 import { OTHER, Place, useApp } from '../lib/store';
+import { showDialog } from './Dialog';
+import { PhotoViewer } from './PhotoViewer';
+import { Tappable } from './Tappable';
 import { TypePicker } from './TypePicker';
 
 // Everything about a place, shown when its card is open
 export function PlaceDetails({ place }: { place: Place }) {
   const { changePlace, colours } = useApp();
   const photos = place.photos ?? [];
+  const [viewing, setViewing] = useState<number | null>(null);
 
   async function addPhotos() {
     try {
       const added = await pickPhotos();
       if (added.length) changePlace(place.id, { photos: [...photos, ...added] });
     } catch {
-      Alert.alert("Couldn't add photo", 'Try again, or choose a different one.');
+      showDialog({ title: "Couldn't add photo", message: 'Try again, or choose a different one.' });
     }
   }
 
   function confirmRemove(photo: string) {
-    Alert.alert('Remove photo?', "It will stay in your phone's gallery.", [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: () => {
-          changePlace(place.id, { photos: photos.filter((p) => p !== photo) });
-          deletePhoto(photo);
-        },
+    showDialog({
+      title: 'Remove photo?',
+      message: "It stays in your phone's gallery. It just won't be linked to this place.",
+      action: 'Remove',
+      onConfirm: () => {
+        changePlace(place.id, { photos: photos.filter((p) => p !== photo) });
+        deletePhoto(photo);
       },
-    ]);
+    });
   }
 
   return (
     <View style={styles.details}>
       {place.address !== '' && <Text style={{ color: colours.muted, fontSize: 15 }}>{place.address}</Text>}
 
-      <Pressable
+      <Tappable
         style={[styles.ridden, { borderColor: place.ridden ? colours.accent : colours.line }]}
         onPress={() => changePlace(place.id, { ridden: !place.ridden })}>
         <MaterialCommunityIcons
@@ -48,24 +51,28 @@ export function PlaceDetails({ place }: { place: Place }) {
         <Text style={{ color: place.ridden ? colours.text : colours.muted, fontSize: 16, fontWeight: '600' }}>
           {place.ridden ? 'Ridden' : 'Mark as ridden'}
         </Text>
-      </Pressable>
+      </Tappable>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
-        {photos.map((photo) => (
+        {photos.map((photo, index) => (
           <View key={photo}>
-            <Image source={{ uri: photoUri(photo) }} style={styles.photo} />
-            <Pressable style={styles.remove} hitSlop={8} accessibilityLabel="Remove photo" onPress={() => confirmRemove(photo)}>
+            <Tappable accessibilityLabel="Open photo" onPress={() => setViewing(index)}>
+              <Image source={{ uri: photoUri(photo) }} style={styles.photo} />
+            </Tappable>
+            <Tappable style={styles.remove} hitSlop={8} accessibilityLabel="Remove photo" onPress={() => confirmRemove(photo)}>
               <MaterialCommunityIcons name="close" size={16} color="#fff" />
-            </Pressable>
+            </Tappable>
           </View>
         ))}
-        <Pressable
+        <Tappable
           style={[styles.addPhoto, photos.length > 0 && styles.addPhotoTall, { borderColor: colours.line }]}
           onPress={addPhotos}>
           <MaterialCommunityIcons name="image-plus" size={22} color={colours.accent} />
           <Text style={{ color: colours.accent, fontWeight: '600' }}>Add photos</Text>
-        </Pressable>
+        </Tappable>
       </ScrollView>
+
+      {viewing !== null && <PhotoViewer photos={photos} startAt={viewing} onClose={() => setViewing(null)} />}
 
       <TextInput
         style={[styles.notes, { color: colours.text, backgroundColor: colours.background, borderColor: colours.line }]}
@@ -96,6 +103,7 @@ function Tile({ icon, title }: { icon: 'weather-partly-rainy' | 'train'; title: 
     <View style={[styles.tile, { borderColor: colours.line }]}>
       <MaterialCommunityIcons name={icon} size={24} color={colours.muted} />
       <Text style={{ color: colours.muted, fontWeight: '600' }}>{title}</Text>
+      <Text style={{ color: colours.muted, fontSize: 13 }}>Coming soon</Text>
     </View>
   );
 }

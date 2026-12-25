@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 import type { Region } from 'react-native-maps';
 
 import type { FoundPlace } from './google';
@@ -66,13 +65,6 @@ function getOpenOn({ openOn, homeStation, homeAddress, customView }: Settings): 
   if (homeAddress) return 'address';
   if (customView) return 'custom';
   return 'last';
-}
-
-export function confirmDelete(place: Place, onDelete: () => void) {
-  Alert.alert(`Delete ${place.name}?`, 'This removes it from your map.', [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete', style: 'destructive', onPress: onDelete },
-  ]);
 }
 
 function useStore() {

@@ -1,7 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import type { Region } from 'react-native-maps';
 
+import { Tappable } from './Tappable';
 import { useApp } from '../lib/store';
 
 export type ArrowTarget = { id: string; name: string; latitude: number; longitude: number; colour: string };
@@ -61,7 +62,7 @@ export function EdgeArrows({ targets, region, width, height, topSpace, onPress }
   }
 
   return shown.map(({ target, x, y, angle }) => (
-    <Pressable
+    <Tappable
       key={target.id}
       style={[styles.arrow, { left: x - SIZE / 2, top: y - SIZE / 2, backgroundColor: colours.surface }]}
       hitSlop={6}
@@ -73,7 +74,7 @@ export function EdgeArrows({ targets, region, width, height, topSpace, onPress }
         color={target.colour}
         style={{ transform: [{ rotate: `${angle}deg` }] }}
       />
-    </Pressable>
+    </Tappable>
   ));
 }
 

@@ -99,14 +99,14 @@ type PinNameProps = {
   longitude: number;
   visible: boolean;
   darkMap: boolean;
-  onPress: () => void;
+  onPress?: () => void;
 };
 
 // Separate from the dot, so the dot doesn't move when the name comes and goes
 function PinName({ name, latitude, longitude, visible, darkMap, onPress }: PinNameProps) {
   const { opacity, onMap } = useFade(visible);
   const redraw = useRedraw(name, darkMap, onMap);
-  const outline = darkMap ? '#101418' : '#fff';
+  const outline = darkMap ? '#2a323a' : '#fff';
 
   if (!onMap) return null;
   return (
@@ -163,7 +163,7 @@ export const GroupPin = memo(function GroupPin({ group, scale, visible, onPress 
 
 type HomePinProps = {
   icon: 'home' | 'train';
-  title: string;
+  name: string;
   latitude: number;
   longitude: number;
   colour: string;
@@ -171,40 +171,51 @@ type HomePinProps = {
   visible: boolean;
   // You're here, so your blue dot goes in the corner instead of covering the icon
   meHere: boolean;
+  showName: boolean;
+  darkMap: boolean;
   // Set when other pins are hidden underneath it
   group?: Group;
   onOpenGroup: (group: Group) => void;
 };
 
 export function HomePin(props: HomePinProps) {
-  const { icon, title, latitude, longitude, colour, scale, visible, meHere, group, onOpenGroup } = props;
+  const { icon, name, latitude, longitude, colour, scale, visible, meHere, showName, darkMap, group, onOpenGroup } = props;
   const { opacity, onMap } = useFade(visible);
   const count = group?.count ?? 0;
   const redraw = useRedraw(colour, scale, count, meHere, onMap);
 
-  if (!onMap) return null;
   return (
-    <AnimatedMarker
-      {...redraw}
-      coordinate={{ latitude, longitude }}
-      anchor={{ x: 0.5, y: 0.5 }}
-      // Home goes over everything, even the place you have open
-      zIndex={icon === 'home' ? 6 : 4}
-      opacity={opacity}
-      title={group ? undefined : title}
-      onPress={() => group && onOpenGroup(group)}>
-      <View style={[styles.homePin, { transform: [{ scale }] }]} collapsable={false}>
-        <View style={[styles.home, { backgroundColor: colour }]}>
-          <MaterialCommunityIcons name={icon} size={18} color="#fff" />
-        </View>
-        {count > 0 && (
-          <View style={styles.badge}>
-            <Text style={styles.badgeCount}>{count}</Text>
+    <>
+      {onMap && (
+        <AnimatedMarker
+          {...redraw}
+          coordinate={{ latitude, longitude }}
+          anchor={{ x: 0.5, y: 0.5 }}
+          // Home goes over everything, even the place you have open
+          zIndex={icon === 'home' ? 6 : 4}
+          opacity={opacity}
+          onPress={() => group && onOpenGroup(group)}>
+          <View style={[styles.homePin, { transform: [{ scale }] }]} collapsable={false}>
+            <View style={[styles.home, { backgroundColor: colour }]}>
+              <MaterialCommunityIcons name={icon} size={18} color="#fff" />
+            </View>
+            {count > 0 && (
+              <View style={styles.badge}>
+                <Text style={styles.badgeCount}>{count}</Text>
+              </View>
+            )}
+            {meHere && <View style={styles.me} />}
           </View>
-        )}
-        {meHere && <View style={styles.me} />}
-      </View>
-    </AnimatedMarker>
+        </AnimatedMarker>
+      )}
+      <PinName
+        name={name}
+        latitude={latitude}
+        longitude={longitude}
+        visible={visible && showName && !group}
+        darkMap={darkMap}
+      />
+    </>
   );
 }
 

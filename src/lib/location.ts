@@ -18,7 +18,7 @@ export async function getPosition() {
     const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
     return coords;
   } catch {
-    throw new Error("Couldn't find where you are. Check location is turned on.");
+    throw new Error("Couldn't get your location. Check that location is turned on.");
   }
 }
 
@@ -52,7 +52,7 @@ export async function findMyAddress(): Promise<FoundPlace[]> {
   return [
     {
       id: 'my-location',
-      name: street || found.name || 'Where I am now',
+      name: street || found.name || 'Current location',
       address: [found.city, found.postalCode].filter(Boolean).join(', '),
       latitude,
       longitude,

@@ -1,7 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Tappable } from './Tappable';
 import { OTHER, useApp } from '../lib/store';
 
 type Props = { selected: string[]; onChange: (typeIds: string[]) => void };
@@ -30,20 +31,20 @@ export function TypePicker({ selected, onChange }: Props) {
       {types.map((type) => {
         const on = selected.includes(type.id);
         return (
-          <Pressable
+          <Tappable
             key={type.id}
             style={[styles.chip, { borderColor: on ? type.colour : colours.line }]}
             onPress={() => toggle(type.id)}>
             <View style={[styles.dot, { backgroundColor: type.colour }]} />
             <Text style={{ color: on ? colours.text : colours.muted }}>{type.name}</Text>
-          </Pressable>
+          </Tappable>
         );
       })}
       {newName === null ? (
-        <Pressable style={[styles.chip, { borderColor: colours.line }]} onPress={() => setNewName('')}>
+        <Tappable style={[styles.chip, { borderColor: colours.line }]} onPress={() => setNewName('')}>
           <MaterialCommunityIcons name="plus" size={16} color={colours.accent} />
           <Text style={{ color: colours.accent }}>New type</Text>
-        </Pressable>
+        </Tappable>
       ) : (
         <View style={[styles.chip, { borderColor: newTypeColour }]}>
           <View style={[styles.dot, { backgroundColor: newTypeColour }]} />

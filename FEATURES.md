@@ -27,14 +27,14 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 1. Home station
 2. Home address
 3. Dark or light, and a main colour
-4. How to add your first spot
+4. How to add your first place
 
 ## The screens
 
 ### 1. Map
 - Full-size Google map showing your places as pins
 - Search bar at the top
-- Add button, filter button and "where am I" button
+- Add button, filter button and current location button
 - Pins are coloured dots that get slightly smaller as you zoom out, with names that fade in when you're close
 - Places on top of each other join into one pin with a number; tap it to zoom in and split them up
 - Home always shows, then your station. A small number on the pin says how many others are under it
@@ -60,7 +60,7 @@ Tap a pin and a card slides up. The map stays visible behind it. It's one card: 
 3. Getting there
 4. Rating and notes
 
-Tap the name to change it. The bin deletes the place, and both work without opening the card first.
+Tap a photo to see it full screen, and swipe for the next one. Tap the name to change it. The bin deletes the place, and both work without opening the card first.
 
 ### 3. Add a place
 There are three ways in, and all end at the same short form:
@@ -76,7 +76,8 @@ Only a name and type are needed, and you can add a new type right there. Notes, 
 - Minimum rating
 
 ### 5. Places
-- A list of everything you've saved. Tap one to see it on the map, or delete it
+- Your home and home station at the top, if you've set them. Tap one to see it on the map
+- A list of everything you've saved. Tap one to open its full card, with the map centred on it behind, or delete it
 - Types: add, rename, recolour, remove. "Other" is always there
 
 ### 6. Settings
@@ -84,7 +85,7 @@ Only a name and type are needed, and you can add a new type right there. Notes, 
 - What the map opens on: your current location, or a set place. Set places are your home station, home address, where you left it, or a custom view you set on the map
 - How zoomed in it opens
 - Dark or light, and a main colour
-- Go through the first-time setup again
+- Run the first-time setup again
 
 ## The features
 

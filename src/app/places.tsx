@@ -1,12 +1,16 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choices, Swatches } from '../components/Choices';
+import { confirmDelete, confirmRemoveHome, showDialog } from '../components/Dialog';
 import { NameInput } from '../components/NameInput';
-import { confirmDelete, OTHER, PlaceType, useApp } from '../lib/store';
+import { Tappable } from '../components/Tappable';
+import type { FoundPlace } from '../lib/google';
+import { HOME, STATION } from '../lib/groups';
+import { OTHER, PlaceType, useApp } from '../lib/store';
 import { TYPE_COLOURS } from '../lib/theme';
 
 export default function PlacesScreen() {
@@ -33,29 +37,72 @@ export default function PlacesScreen() {
 }
 
 function PlaceList() {
-  const { places, deletePlace, types, typeColour, colours } = useApp();
+  const { places, deletePlace, types, typeColour, settings, changeSettings, colours } = useApp();
+  const { homeAddress, homeStation } = settings;
   const router = useRouter();
 
-  if (places.length === 0) {
-    return <Text style={{ color: colours.muted }}>Nothing saved yet. Search for a spot on the map or drop a pin to add one.</Text>;
+  // The time makes it a new request each time, so the same place can be opened twice
+  function openOnMap(id: string) {
+    router.navigate({ pathname: '/', params: { place: id, at: String(Date.now()) } });
   }
 
-  return places.map((place) => (
-    <View key={place.id} style={[styles.row, { borderBottomColor: colours.line }]}>
-      <Pressable
-        style={styles.place}
-        onPress={() => router.navigate({ pathname: '/', params: { place: place.id, at: String(Date.now()) } })}>
-        <View style={[styles.dot, { backgroundColor: typeColour(place.typeIds) }]} />
+  return (
+    <>
+      {homeAddress && (
+        <HomeRow
+          icon="home"
+          label="Home"
+          place={homeAddress}
+          onOpen={() => openOnMap(HOME)}
+          onRemove={() => confirmRemoveHome('address', () => changeSettings({ homeAddress: null }))}
+        />
+      )}
+      {homeStation && (
+        <HomeRow
+          icon="train"
+          label="Home station"
+          place={homeStation}
+          onOpen={() => openOnMap(STATION)}
+          onRemove={() => confirmRemoveHome('station', () => changeSettings({ homeStation: null }))}
+        />
+      )}
+      {places.length === 0 && (
+        <Text style={{ color: colours.muted }}>No places yet. Search on the map, or hold down on it to drop a pin.</Text>
+      )}
+      {places.map((place) => (
+        <View key={place.id} style={[styles.row, { borderBottomColor: colours.line }]}>
+          <Tappable style={styles.place} onPress={() => openOnMap(place.id)}>
+            <View style={[styles.dot, { backgroundColor: typeColour(place.typeIds) }]} />
+            <View style={styles.grow}>
+              <Text style={[styles.name, { color: colours.text }]}>{place.name}</Text>
+              <Text style={{ color: colours.muted }}>
+                {types.filter((type) => place.typeIds.includes(type.id)).map((type) => type.name).join(', ')}
+              </Text>
+            </View>
+          </Tappable>
+          <DeleteButton label={`Delete ${place.name}`} onPress={() => confirmDelete(place, () => deletePlace(place))} />
+        </View>
+      ))}
+    </>
+  );
+}
+
+type HomeRowProps = { icon: 'home' | 'train'; label: string; place: FoundPlace; onOpen: () => void; onRemove: () => void };
+
+function HomeRow({ icon, label, place, onOpen, onRemove }: HomeRowProps) {
+  const { colours } = useApp();
+  return (
+    <View style={[styles.row, { borderBottomColor: colours.line }]}>
+      <Tappable style={styles.place} onPress={onOpen}>
+        <MaterialCommunityIcons name={icon} size={22} color={colours.accent} style={styles.homeIcon} />
         <View style={styles.grow}>
           <Text style={[styles.name, { color: colours.text }]}>{place.name}</Text>
-          <Text style={{ color: colours.muted }}>
-            {types.filter((type) => place.typeIds.includes(type.id)).map((type) => type.name).join(', ')}
-          </Text>
+          <Text style={{ color: colours.muted }}>{label}</Text>
         </View>
-      </Pressable>
-      <DeleteButton label={`Delete ${place.name}`} onPress={() => confirmDelete(place, () => deletePlace(place))} />
+      </Tappable>
+      <DeleteButton label={`Remove ${label.toLowerCase()}`} onPress={onRemove} />
     </View>
-  ));
+  );
 }
 
 function TypeList() {
@@ -81,13 +128,15 @@ function TypeList() {
     );
   }
 
-  function confirmDelete(type: PlaceType) {
+  function confirmDeleteType(type: PlaceType) {
     const used = places.filter((place) => place.typeIds.includes(type.id)).length;
     if (used === 0) return remove(type.id);
-    Alert.alert(`Delete ${type.name}?`, `${used} of your places use it. Any with no other type will become Other.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => remove(type.id) },
-    ]);
+    showDialog({
+      title: `Delete ${type.name}?`,
+      message: `Used by ${used} ${used === 1 ? 'place' : 'places'}. Places with no other type will change to Other.`,
+      action: 'Delete',
+      onConfirm: () => remove(type.id),
+    });
   }
 
   return (
@@ -95,14 +144,14 @@ function TypeList() {
       {ownTypes.map((type) => (
         <View key={type.id} style={styles.type}>
           <View style={[styles.row, { borderBottomColor: colours.line }]}>
-            <Pressable
+            <Tappable
               hitSlop={10}
               accessibilityLabel={`Change colour of ${type.name}`}
               style={[styles.typeColour, { backgroundColor: type.colour }]}
               onPress={() => setColouringId(colouringId === type.id ? null : type.id)}
             />
             <NameInput name={type.name} onChange={(name) => change(type.id, { name })} style={[styles.grow, styles.name]} />
-            <DeleteButton label={`Delete ${type.name}`} onPress={() => confirmDelete(type)} />
+            <DeleteButton label={`Delete ${type.name}`} onPress={() => confirmDeleteType(type)} />
           </View>
           {colouringId === type.id && (
             <Swatches options={TYPE_COLOURS} value={type.colour} onChange={(colour) => change(type.id, { colour })} />
@@ -116,9 +165,9 @@ function TypeList() {
         <MaterialCommunityIcons name="lock-outline" size={22} color={colours.muted} accessibilityLabel="Can't be deleted" />
       </View>
       {!adding && (
-        <Pressable style={[styles.add, { borderColor: colours.line }]} onPress={() => setAdding(true)}>
-          <Text style={{ color: colours.accent, fontWeight: '600' }}>Add a type</Text>
-        </Pressable>
+        <Tappable style={[styles.add, { borderColor: colours.line }]} onPress={() => setAdding(true)}>
+          <Text style={{ color: colours.accent, fontWeight: '600' }}>Add type</Text>
+        </Tappable>
       )}
     </>
   );
@@ -153,9 +202,9 @@ function NewType({ colour, onAdd, onDone }: { colour: string; onAdd: (name: stri
 function DeleteButton({ label, onPress }: { label: string; onPress: () => void }) {
   const { colours } = useApp();
   return (
-    <Pressable onPress={onPress} hitSlop={12} accessibilityLabel={label}>
+    <Tappable onPress={onPress} hitSlop={12} accessibilityLabel={label}>
       <MaterialCommunityIcons name="trash-can-outline" size={22} color={colours.muted} />
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -167,6 +216,8 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   name: { fontSize: 16 },
   dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: '#fff' },
+  // Takes up the same width as a dot, so the names line up
+  homeIcon: { marginHorizontal: -3 },
   type: { gap: 12 },
   typeColour: { width: 26, height: 26, borderRadius: 13 },
   add: { alignItems: 'center', paddingVertical: 13, borderRadius: 14, borderWidth: 1 },

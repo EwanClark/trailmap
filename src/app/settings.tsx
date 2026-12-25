@@ -1,11 +1,13 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
 import { ReactNode } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choices, Swatches } from '../components/Choices';
+import { showDialog } from '../components/Dialog';
 import { HomePlace } from '../components/HomePlace';
+import { Tappable } from '../components/Tappable';
 import { askForLocation } from '../lib/location';
 import { NORMAL_ZOOM, Settings, useApp } from '../lib/store';
 import { ACCENTS } from '../lib/theme';
@@ -22,22 +24,22 @@ export default function SettingsScreen() {
       keyboardShouldPersistTaps="handled">
       <Text style={[styles.title, { color: colours.text }]}>Settings</Text>
 
-      <Section title="Home station (optional)">
+      <Section title="Home station">
         <HomePlace kind="station" />
       </Section>
 
-      <Section title="Home address (optional)">
+      <Section title="Home address">
         <HomePlace kind="address" />
       </Section>
 
       <MapOpensOn />
 
       <Section title="On the map">
-        <Toggle label="Go home button" value={settings.showHomeButton} onChange={(showHomeButton) => changeSettings({ showHomeButton })} />
-        <Toggle label="Arrows to places off screen" value={settings.showArrows} onChange={(showArrows) => changeSettings({ showArrows })} />
+        <Toggle label="Home button" value={settings.showHomeButton} onChange={(showHomeButton) => changeSettings({ showHomeButton })} />
+        <Toggle label="Arrows to off-screen places" value={settings.showArrows} onChange={(showArrows) => changeSettings({ showArrows })} />
       </Section>
 
-      <Section title="Colours">
+      <Section title="Appearance">
         <Choices
           options={[
             { value: 'dark', label: 'Dark' },
@@ -49,9 +51,17 @@ export default function SettingsScreen() {
         <Swatches options={ACCENTS} value={settings.accent} onChange={(accent) => changeSettings({ accent })} />
       </Section>
 
-      <Pressable style={[styles.setup, { borderColor: colours.line }]} onPress={() => changeSettings({ welcomed: false })}>
-        <Text style={{ color: colours.accent, fontWeight: '600' }}>Go through setup again</Text>
-      </Pressable>
+      <Tappable
+        style={[styles.setup, { backgroundColor: colours.surface, borderColor: colours.line }]}
+        onPress={() => changeSettings({ welcomed: false })}>
+        <View style={[styles.setupIcon, { backgroundColor: colours.accent }]}>
+          <MaterialCommunityIcons name="restart" size={22} color="#fff" />
+        </View>
+        <View style={styles.label}>
+          <Text style={{ color: colours.text, fontSize: 16, fontWeight: '600' }}>Run setup again</Text>
+          <Text style={{ color: colours.muted }}>Your places and settings are kept</Text>
+        </View>
+      </Tappable>
     </ScrollView>
   );
 }
@@ -66,7 +76,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-const OPEN_ON_LABELS = { home: 'Station', address: 'Address', custom: 'Custom', last: 'Where I left it' };
+const OPEN_ON_LABELS = { home: 'Station', address: 'Address', custom: 'Custom', last: 'Last viewed' };
 
 function MapOpensOn() {
   const { settings, changeSettings, colours } = useApp();
@@ -87,7 +97,7 @@ function MapOpensOn() {
       await askForLocation();
       changeSettings({ openOnMe: true });
     } catch (e) {
-      Alert.alert("Can't open where you are", (e as Error).message);
+      showDialog({ title: 'Location unavailable', message: (e as Error).message });
     }
   }
 
@@ -117,9 +127,9 @@ function MapOpensOn() {
       {!openOnMe && openOn === 'custom' && (
         <View style={styles.row}>
           <Text style={[styles.label, { color: colours.text }]}>Your saved view</Text>
-          <Pressable onPress={setOnMap} hitSlop={12}>
+          <Tappable onPress={setOnMap} hitSlop={12}>
             <Text style={{ color: colours.accent, fontWeight: '600' }}>Change on map</Text>
-          </Pressable>
+          </Tappable>
         </View>
       )}
       {(openOnMe || openOn === 'home' || openOn === 'address') && <Zoom />}
@@ -141,7 +151,7 @@ function Zoom() {
         <Text style={{ color: colours.muted }}>About {km < 3 ? km.toFixed(1) : Math.round(km)} km across</Text>
       </View>
       <ZoomButton icon="minus" label="Zoom out" disabled={step === 0} onPress={() => changeSettings({ zoomFactor: ZOOMS[step - 1] })} />
-      <Text style={[styles.factor, { color: colours.text }]}>x{settings.zoomFactor}</Text>
+      <Text style={[styles.factor, { color: colours.text }]}>{settings.zoomFactor}x</Text>
       <ZoomButton icon="plus" label="Zoom in" disabled={step === ZOOMS.length - 1} onPress={() => changeSettings({ zoomFactor: ZOOMS[step + 1] })} />
     </View>
   );
@@ -152,23 +162,23 @@ type ZoomButtonProps = { icon: 'plus' | 'minus'; label: string; disabled: boolea
 function ZoomButton({ icon, label, disabled, onPress }: ZoomButtonProps) {
   const { colours } = useApp();
   return (
-    <Pressable
+    <Tappable
       style={[styles.zoomButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}>
       <MaterialCommunityIcons name={icon} size={22} color={disabled ? colours.muted : colours.accent} />
-    </Pressable>
+    </Tappable>
   );
 }
 
 function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
   const { colours } = useApp();
   return (
-    <View style={styles.row}>
+    <Pressable style={styles.row} accessible={false} onPress={() => onChange(!value)}>
       <Text style={[styles.label, { color: colours.text }]}>{label}</Text>
-      <Switch value={value} onValueChange={onChange} trackColor={{ false: colours.line, true: colours.accent }} thumbColor="#fff" />
-    </View>
+      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ false: colours.line, true: colours.accent }} thumbColor="#fff" />
+    </Pressable>
   );
 }
 
@@ -180,6 +190,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   label: { flex: 1, fontSize: 16 },
   factor: { minWidth: 48, textAlign: 'center', fontSize: 16, fontWeight: '600' },
-  setup: { alignItems: 'center', paddingVertical: 13, borderRadius: 14, borderWidth: 1 },
+  setup: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 18, borderWidth: 1 },
+  setupIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   zoomButton: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

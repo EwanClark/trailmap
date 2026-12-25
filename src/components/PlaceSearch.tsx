@@ -1,7 +1,9 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useEffect, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler, Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Tappable } from './Tappable';
 import { FoundPlace, getPlace, getSuggestions, Suggestion } from '../lib/google';
 import { useApp } from '../lib/store';
 
@@ -21,10 +23,12 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
   const [results, setResults] = useState<(Suggestion | FoundPlace)[]>([]);
   const [finding, setFinding] = useState(false);
   const [error, setError] = useState('');
+  const [noResults, setNoResults] = useState(false);
 
   // Wait for a pause in typing, so it isn't asking Google on every letter
   useEffect(() => {
     setError('');
+    setNoResults(false);
     if (search.trim().length < 3) {
       setResults([]);
       return;
@@ -33,7 +37,9 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
     const timer = setTimeout(async () => {
       try {
         const found = await getSuggestions(search, onlyStations);
-        if (!cancelled) setResults(found);
+        if (cancelled) return;
+        setResults(found);
+        setNoResults(found.length === 0);
       } catch (e) {
         if (!cancelled) setError(String(e));
       }
@@ -44,13 +50,25 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
     };
   }, [search, onlyStations]);
 
+  // Android's back swipe clears the search instead of leaving the app
+  const searching = search !== '';
+  useFocusEffect(
+    useCallback(() => {
+      const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (searching) setSearch('');
+        return searching;
+      });
+      return () => listener.remove();
+    }, [searching]),
+  );
+
   async function findMe() {
     setFinding(true);
     setError('');
     try {
       const found = await findNearMe!();
       setResults(found);
-      if (found.length === 0) setError("Couldn't find anything near you. Try searching instead.");
+      if (found.length === 0) setError("Nothing found nearby. Try searching instead.");
       Keyboard.dismiss();
     } catch (e) {
       setError((e as Error).message);
@@ -86,23 +104,24 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
           }}
         />
         {search !== '' && (
-          <Pressable onPress={() => setSearch('')} hitSlop={12} accessibilityLabel="Clear search">
+          <Tappable onPress={() => setSearch('')} hitSlop={12} accessibilityLabel="Clear search">
             <MaterialCommunityIcons name="close" size={20} color={colours.muted} />
-          </Pressable>
+          </Tappable>
         )}
       </View>
       {findNearMe && search === '' && results.length === 0 && (
-        <Pressable style={[styles.nearMe, { borderTopColor: colours.line }]} disabled={finding} onPress={findMe}>
+        <Tappable style={[styles.nearMe, { borderTopColor: colours.line }]} disabled={finding} onPress={findMe}>
           <MaterialCommunityIcons name="crosshairs-gps" size={20} color={colours.accent} />
-          <Text style={{ color: colours.accent, fontWeight: '600' }}>{finding ? 'Finding you...' : 'Use my location'}</Text>
-        </Pressable>
+          <Text style={{ color: colours.accent, fontWeight: '600' }}>{finding ? 'Finding your location...' : 'Use my location'}</Text>
+        </Tappable>
       )}
       {error !== '' && <Text style={styles.error}>{error}</Text>}
+      {noResults && <Text style={[styles.noResults, { color: colours.muted }]}>No results</Text>}
       {results.map((result) => (
-        <Pressable key={result.id} style={[styles.result, { borderTopColor: colours.line }]} onPress={() => pick(result)}>
+        <Tappable key={result.id} style={[styles.result, { borderTopColor: colours.line }]} onPress={() => pick(result)}>
           <Text style={[styles.name, { color: colours.text }]}>{result.name}</Text>
           {result.address !== '' && <Text style={{ color: colours.muted }}>{result.address}</Text>}
-        </Pressable>
+        </Tappable>
       ))}
     </View>
   );
@@ -113,6 +132,7 @@ const styles = StyleSheet.create({
   row: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   input: { flex: 1, fontSize: 16 },
   error: { paddingHorizontal: 16, paddingBottom: 12, color: '#ff6b6b' },
+  noResults: { paddingHorizontal: 16, paddingBottom: 14 },
   nearMe: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 16, borderTopWidth: 1 },
   result: { paddingVertical: 11, paddingHorizontal: 16, borderTopWidth: 1 },
   name: { fontSize: 16 },

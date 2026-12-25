@@ -1,12 +1,14 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { FoundPlace } from '../lib/google';
 import { findMyAddress, findMyStations } from '../lib/location';
 import { useApp } from '../lib/store';
+import { confirmRemoveHome } from './Dialog';
 import { PlaceSearch } from './PlaceSearch';
+import { Tappable } from './Tappable';
 
 // Your home station or address: shows the one you've set, or a search to set it
 export function HomePlace({ kind }: { kind: 'station' | 'address' }) {
@@ -38,9 +40,9 @@ export function HomePlace({ kind }: { kind: 'station' | 'address' }) {
           />
         </View>
         {changing && (
-          <Pressable style={styles.cancel} onPress={() => setChanging(false)} hitSlop={10}>
+          <Tappable style={styles.cancel} onPress={() => setChanging(false)} hitSlop={10}>
             <Text style={{ color: colours.accent, fontWeight: '600' }}>Cancel</Text>
-          </Pressable>
+          </Tappable>
         )}
       </View>
     );
@@ -48,14 +50,14 @@ export function HomePlace({ kind }: { kind: 'station' | 'address' }) {
 
   return (
     <View style={styles.row}>
-      <MaterialCommunityIcons name={isStation ? 'train' : 'home'} size={22} color={colours.accent} />
-      <Text style={[styles.grow, styles.name, { color: colours.text }]}>{place.name}</Text>
-      <Pressable onPress={() => setChanging(true)} hitSlop={10}>
+      <Tappable style={[styles.row, styles.grow]} hitSlop={10} onPress={() => setChanging(true)}>
+        <MaterialCommunityIcons name={isStation ? 'train' : 'home'} size={22} color={colours.accent} />
+        <Text style={[styles.grow, styles.name, { color: colours.text }]}>{place.name}</Text>
         <Text style={{ color: colours.accent, fontWeight: '600' }}>Change</Text>
-      </Pressable>
-      <Pressable onPress={() => change(null)} hitSlop={10} accessibilityLabel={`Remove ${place.name}`}>
+      </Tappable>
+      <Tappable onPress={() => confirmRemoveHome(kind, () => change(null))} hitSlop={10} accessibilityLabel={`Remove ${place.name}`}>
         <MaterialCommunityIcons name="trash-can-outline" size={22} color={colours.muted} />
-      </Pressable>
+      </Tappable>
     </View>
   );
 }

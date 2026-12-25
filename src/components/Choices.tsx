@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Tappable } from './Tappable';
 import { useApp } from '../lib/store';
 
 type ChoicesProps<T extends string> = {
@@ -15,12 +16,12 @@ export function Choices<T extends string>({ options, value, onChange }: ChoicesP
       {options.map((option) => {
         const on = option.value === value;
         return (
-          <Pressable
+          <Tappable
             key={option.value}
             style={[styles.choice, on && { backgroundColor: colours.accent }]}
             onPress={() => onChange(option.value)}>
             <Text style={{ color: on ? '#fff' : colours.muted, fontWeight: '600' }}>{option.label}</Text>
-          </Pressable>
+          </Tappable>
         );
       })}
     </View>
@@ -34,7 +35,7 @@ export function Swatches({ options, value, onChange }: SwatchesProps) {
   return (
     <View style={styles.swatches}>
       {options.map((colour) => (
-        <Pressable
+        <Tappable
           key={colour}
           accessibilityLabel={`Colour ${colour}`}
           style={[styles.swatch, { backgroundColor: colour, borderColor: colour === value ? colours.text : 'transparent' }]}

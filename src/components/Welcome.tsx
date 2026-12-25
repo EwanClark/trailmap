@@ -1,18 +1,19 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ReactNode, useEffect, useState } from 'react';
-import { Animated, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApp } from '../lib/store';
 import { ACCENTS } from '../lib/theme';
 import { Choices, Swatches } from './Choices';
 import { HomePlace } from './HomePlace';
+import { Tappable } from './Tappable';
 
 const STEPS = [
   {
     icon: 'map-marker-radius',
     title: 'Welcome to Trailmap',
-    text: 'Your own map of the MTB spots you find.',
+    text: 'Your own map of the MTB places you find.',
   },
   {
     icon: 'train',
@@ -22,23 +23,23 @@ const STEPS = [
   {
     icon: 'home',
     title: 'Your home address',
-    text: 'This gets its own pin on the map. Skip it if you want to.',
+    text: 'Shown on the map with its own pin. You can also add it later in Settings.',
   },
   {
     icon: 'palette',
-    title: 'Pick your look',
+    title: 'Choose your look',
     text: 'Dark or light, and a main colour. The map changes to match.',
   },
   {
     icon: 'map-search',
-    title: 'Add your first spot',
-    text: 'Search for a place at the top of the map, or press the pin button to drop one yourself. Then pick what type it is.',
+    title: 'Add your first place',
+    text: 'Search at the top of the map, or hold down on the map to drop a pin. Then choose a type.',
   },
 ] as const;
 
 const FEATURES = [
-  { icon: 'map-marker', title: 'Save your spots', text: 'Every place you find, on one map', soon: false },
-  { icon: 'weather-pouring', title: 'Know the conditions', text: "Rain over the past days, so you know if it's dry", soon: true },
+  { icon: 'map-marker', title: 'Save your places', text: 'Every place you find, on one map', soon: false },
+  { icon: 'weather-pouring', title: 'Know the conditions', text: "Recent rain, so you know if it's dry", soon: true },
   { icon: 'train', title: 'Get there', text: 'Trains from your station, and the ride at the other end', soon: true },
 ] as const;
 
@@ -113,21 +114,20 @@ export function Welcome() {
       </ScrollView>
 
       <View style={styles.buttons}>
-        <Pressable
-          style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        <Tappable
+          style={styles.button}
           onPress={step === 0 ? finish : () => goTo(step - 1)}>
           <Text style={[styles.buttonText, { color: colours.muted }]}>{step === 0 ? 'Skip setup' : 'Back'}</Text>
-        </Pressable>
-        <Pressable
-          style={({ pressed }) => [
+        </Tappable>
+        <Tappable
+          style={[
             styles.button,
             styles.next,
             { backgroundColor: skipping ? colours.surface : colours.accent },
-            pressed && styles.pressed,
           ]}
           onPress={isLast ? finish : () => goTo(step + 1)}>
           <Text style={[styles.buttonText, { color: skipping ? colours.text : '#fff' }]}>{nextLabel}</Text>
-        </Pressable>
+        </Tappable>
       </View>
     </View>
   );
@@ -174,6 +174,5 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', gap: 12 },
   button: { flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 14 },
   next: { flex: 2 },
-  pressed: { opacity: 0.75, transform: [{ scale: 0.97 }] },
   buttonText: { fontSize: 16, fontWeight: '600' },
 });

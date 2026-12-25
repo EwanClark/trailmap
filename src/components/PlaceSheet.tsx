@@ -1,14 +1,29 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Keyboard, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  BackHandler,
+  Keyboard,
+  PanResponder,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
-import { confirmDelete, Place, useApp } from '../lib/store';
+import { Place, useApp } from '../lib/store';
+import { confirmDelete } from './Dialog';
 import { NameInput } from './NameInput';
 import { PlaceDetails } from './PlaceDetails';
+import { Tappable } from './Tappable';
 
 type Props = {
   place: Place;
+  // Set when it should start fully open. A new value opens it again
+  openedFully: string | null;
   // The height of the map, and how much of it to leave showing when the card is open
   mapHeight: number;
   topSpace: number;
@@ -18,23 +33,24 @@ type Props = {
 };
 
 // One card for a place. It sits small at the bottom of the map and follows your finger up to show everything
-export const PlaceSheet = memo(function PlaceSheet({ place, mapHeight, topSpace, onClose, onSmallHeight }: Props) {
+export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeight, topSpace, onClose, onSmallHeight }: Props) {
   const { types, changePlace, deletePlace, typeColour, colours } = useApp();
   const height = mapHeight - topSpace;
-  const [top] = useState(() => new Animated.Value(height));
+  // 0 is fully open, 1 is small and 2 is closed. The screen can then change size without the card having to move
+  const [position] = useState(() => new Animated.Value(2));
   const [smallHeight, setSmallHeight] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const scrolled = useRef(0);
 
-  // How far down the card is moved: 0 is fully open
+  // How far down the card is when it's small
   const small = height - smallHeight;
   const typeNames = types.filter((type) => place.typeIds.includes(type.id)).map((type) => type.name);
 
-  function moveTo(position: number, speed = 0, whenDone?: () => void) {
-    Animated.spring(top, {
-      toValue: position,
-      velocity: speed * 1000,
+  function moveTo(toValue: number, speed = 0, whenDone?: () => void) {
+    Animated.spring(position, {
+      toValue,
+      velocity: (speed * 1000) / small,
       stiffness: 320,
       damping: 34,
       mass: 1,
@@ -51,11 +67,11 @@ export const PlaceSheet = memo(function PlaceSheet({ place, mapHeight, topSpace,
   function shrink(speed = 0) {
     Keyboard.dismiss();
     setIsOpen(false);
-    moveTo(small, speed);
+    moveTo(1, speed);
   }
 
   function close(speed = 0) {
-    moveTo(height, speed, onClose);
+    moveTo(2, speed, onClose);
   }
 
   function rename() {
@@ -66,25 +82,23 @@ export const PlaceSheet = memo(function PlaceSheet({ place, mapHeight, topSpace,
 
   // Slides away first, and still deletes if the slide gets interrupted
   function slideAwayAndDelete() {
-    Animated.timing(top, { toValue: height, duration: 200, useNativeDriver: true }).start(() => {
+    Animated.timing(position, { toValue: 2, duration: 200, useNativeDriver: true }).start(() => {
       deletePlace(place);
       onClose();
     });
   }
 
-  // Start small, including when a different place is picked
+  // Start small unless it's from the Places tab, including when a different place is picked
+  const measured = smallHeight > 0;
   useEffect(() => {
-    if (smallHeight > 0) shrink();
-  }, [place.id]);
-
-  // Stay in the right spot when the name or the screen changes size
-  useEffect(() => {
-    if (smallHeight > 0) moveTo(isOpen ? 0 : small);
-  }, [smallHeight, height]);
+    if (!measured) return;
+    if (openedFully) open();
+    else shrink();
+  }, [place.id, openedFully, measured]);
 
   // Dragging. This is made once, so it reads the latest values from a ref
-  const latest = useRef({ isOpen, small, height, open, shrink, close });
-  latest.current = { isOpen, small, height, open, shrink, close };
+  const latest = useRef({ isOpen, small, height, smallHeight, open, shrink, close });
+  latest.current = { isOpen, small, height, smallHeight, open, shrink, close };
   const startedAt = useRef(0);
   const [drag] = useState(() =>
     PanResponder.create({
@@ -96,9 +110,16 @@ export const PlaceSheet = memo(function PlaceSheet({ place, mapHeight, topSpace,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => {
         startedAt.current = latest.current.isOpen ? 0 : latest.current.small;
-        top.stopAnimation((position) => (startedAt.current = position));
+        position.stopAnimation((value) => {
+          const { small, smallHeight } = latest.current;
+          startedAt.current = value < 1 ? value * small : small + (value - 1) * smallHeight;
+        });
       },
-      onPanResponderMove: (_, { dy }) => top.setValue(Math.max(0, startedAt.current + dy)),
+      onPanResponderMove: (_, { dy }) => {
+        const { small, smallHeight } = latest.current;
+        const down = Math.max(0, startedAt.current + dy);
+        position.setValue(down < small ? down / small : 1 + (down - small) / smallHeight);
+      },
       onPanResponderRelease: (_, { dy, vy }) => {
         const { isOpen, small, height, open, shrink, close } = latest.current;
         // Where it would end up if it kept sliding for a moment
@@ -123,7 +144,8 @@ export const PlaceSheet = memo(function PlaceSheet({ place, mapHeight, topSpace,
     }, []),
   );
 
-  const dim = top.interpolate({ inputRange: [0, Math.max(1, small)], outputRange: [0.5, 0], extrapolate: 'clamp' });
+  const translateY = position.interpolate({ inputRange: [0, 1, 2], outputRange: [0, small, height] });
+  const dim = position.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0], extrapolate: 'clamp' });
 
   return (
     <View style={styles.area} pointerEvents="box-none">
@@ -135,7 +157,9 @@ export const PlaceSheet = memo(function PlaceSheet({ place, mapHeight, topSpace,
         {...drag.panHandlers}
         style={[
           styles.sheet,
-          { height, backgroundColor: colours.surface, borderColor: colours.line, transform: [{ translateY: top }] },
+          // Holds on to the edge that shouldn't move when the keyboard changes the size of the screen
+          isOpen ? { top: topSpace } : { height },
+          { backgroundColor: colours.surface, borderColor: colours.line, transform: [{ translateY }] },
         ]}>
         <Pressable
           accessibilityLabel={isOpen ? undefined : `See more about ${place.name}`}
@@ -169,15 +193,15 @@ export const PlaceSheet = memo(function PlaceSheet({ place, mapHeight, topSpace,
                 </Text>
               </View>
             </View>
-            <Pressable
+            <Tappable
               onPress={() => confirmDelete(place, slideAwayAndDelete)}
               hitSlop={8}
               accessibilityLabel={`Delete ${place.name}`}>
               <MaterialCommunityIcons name="trash-can-outline" size={22} color={colours.muted} />
-            </Pressable>
-            <Pressable onPress={() => close()} hitSlop={8} accessibilityLabel="Close">
+            </Tappable>
+            <Tappable onPress={() => close()} hitSlop={8} accessibilityLabel="Close">
               <MaterialCommunityIcons name="close" size={24} color={colours.muted} />
-            </Pressable>
+            </Tappable>
           </View>
         </Pressable>
 
