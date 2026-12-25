@@ -1,12 +1,19 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useApp } from '../lib/store';
+import { OTHER, useApp } from '../lib/store';
 
 type Props = { selected: string[]; onChange: (typeIds: string[]) => void };
 
 // The first type picked sets the colour of the pin
 export function TypePicker({ selected, onChange }: Props) {
   const { types, colours } = useApp();
+
+  // Other is only for when nothing else fits, so it's never picked alongside another type
+  function toggle(id: string) {
+    if (selected.includes(id)) onChange(selected.filter((typeId) => typeId !== id));
+    else if (id === OTHER.id) onChange([OTHER.id]);
+    else onChange([...selected.filter((typeId) => typeId !== OTHER.id), id]);
+  }
 
   return (
     <View style={styles.chips}>
@@ -16,7 +23,7 @@ export function TypePicker({ selected, onChange }: Props) {
           <Pressable
             key={type.id}
             style={[styles.chip, { borderColor: on ? type.colour : colours.line }]}
-            onPress={() => onChange(on ? selected.filter((id) => id !== type.id) : [...selected, type.id])}>
+            onPress={() => toggle(type.id)}>
             <View style={[styles.dot, { backgroundColor: type.colour }]} />
             <Text style={{ color: on ? colours.text : colours.muted }}>{type.name}</Text>
           </Pressable>

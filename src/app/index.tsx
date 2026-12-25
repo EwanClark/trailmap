@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Region } from 'react-native-maps';
@@ -11,7 +11,7 @@ import { dotSize, HomePin, PlacePin } from '../components/Pins';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { TypePicker } from '../components/TypePicker';
 import type { FoundPlace } from '../lib/google';
-import { NORMAL_ZOOM, Place, useApp } from '../lib/store';
+import { NORMAL_ZOOM, OTHER, Place, useApp } from '../lib/store';
 
 // Roughly the whole of the UK, used until a home is set
 const UK = { latitude: 54.5, longitude: -3.5, latitudeDelta: 11, longitudeDelta: 11 };
@@ -21,9 +21,9 @@ function around({ latitude, longitude }: { latitude: number; longitude: number }
 }
 
 export default function MapScreen() {
-  const { places, setPlaces, settings, changeSettings, lastRegion, colours, typeColour } = useApp();
+  const { places, setPlaces, types, settings, changeSettings, lastRegion, colours, typeColour } = useApp();
   const { homeStation, homeAddress, openOn, customView, zoomFactor } = settings;
-  const home = openOn === 'home' ? (homeStation ?? homeAddress) : (homeAddress ?? homeStation);
+  const home = openOn === 'home' ? homeStation : (homeAddress ?? homeStation);
   // Opening where you left it still needs somewhere for the home button to go, so it uses the custom view if there is one
   const wantsCustom = openOn === 'custom' || openOn === 'last';
   const homeView = wantsCustom && customView ? customView : home && around(home, NORMAL_ZOOM / zoomFactor);
@@ -73,6 +73,14 @@ export default function MapScreen() {
     if (customView) map.current?.animateToRegion(customView, 600);
   }, [setView]);
 
+  // Leaving the tab cancels setting the custom view
+  useFocusEffect(useCallback(() => () => setViewStep('off'), []));
+
+  // A type can be deleted in the Places tab while a new place is still open here
+  useEffect(() => {
+    setDraft((current) => current && { ...current, typeIds: current.typeIds.filter((id) => types.some((type) => type.id === id)) });
+  }, [types]);
+
   function saveView() {
     changeSettings({ openOn: 'custom', customView: region });
     setViewStep('saved');
@@ -107,8 +115,12 @@ export default function MapScreen() {
   }
 
   function changeTypes(typeIds: string[]) {
-    if (draft) setDraft({ ...draft, typeIds });
-    else setPlaces(places.map((place) => (place.id === selectedId ? { ...place, typeIds } : place)));
+    if (draft) {
+      setDraft({ ...draft, typeIds });
+      return;
+    }
+    const newTypeIds = typeIds.length ? typeIds : [OTHER.id];
+    setPlaces(places.map((place) => (place.id === selectedId ? { ...place, typeIds: newTypeIds } : place)));
   }
 
   function close() {
@@ -116,10 +128,7 @@ export default function MapScreen() {
     setSelectedId(null);
   }
 
-  const arrowTargets: ArrowTarget[] = places.map((place) => ({
-    ...place,
-    colour: place.typeIds.length ? typeColour(place.typeIds) : colours.muted,
-  }));
+  const arrowTargets: ArrowTarget[] = places.map((place) => ({ ...place, colour: typeColour(place.typeIds) }));
   if (homeStation) arrowTargets.push({ ...homeStation, id: 'home-station', colour: colours.accent });
   if (homeAddress) arrowTargets.push({ ...homeAddress, id: 'home-address', colour: colours.accent });
 

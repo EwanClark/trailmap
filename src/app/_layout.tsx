@@ -3,7 +3,7 @@ import { useFonts } from 'expo-font';
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Appearance } from 'react-native';
+import { Appearance, Keyboard } from 'react-native';
 
 import { StoreProvider, useApp } from '../lib/store';
 
@@ -22,6 +22,12 @@ function TabLayout() {
   const { colours, settings } = useApp();
   // Makes pop-ups and the keyboard match the app
   useEffect(() => Appearance.setColorScheme(settings.theme), [settings.theme]);
+
+  // Swiping the keyboard away on Android leaves the box selected, so this makes it count as finished
+  useEffect(() => {
+    const listener = Keyboard.addListener('keyboardDidHide', () => Keyboard.dismiss());
+    return () => listener.remove();
+  }, []);
 
   return (
     <>

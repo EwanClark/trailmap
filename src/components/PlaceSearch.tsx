@@ -8,10 +8,12 @@ import { useApp } from '../lib/store';
 type Props = {
   placeholder: string;
   onlyStations?: boolean;
+  autoFocus?: boolean;
   onPick: (place: FoundPlace) => void;
+  onLeftEmpty?: () => void;
 };
 
-export function PlaceSearch({ placeholder, onlyStations, onPick }: Props) {
+export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLeftEmpty }: Props) {
   const { colours } = useApp();
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<Suggestion[]>([]);
@@ -57,9 +59,13 @@ export function PlaceSearch({ placeholder, onlyStations, onPick }: Props) {
         <TextInput
           style={[styles.input, { color: colours.text }]}
           placeholder={placeholder}
+          autoFocus={autoFocus}
           placeholderTextColor={colours.muted}
           value={search}
           onChangeText={setSearch}
+          onBlur={() => {
+            if (search.trim() === '') onLeftEmpty?.();
+          }}
         />
         {search !== '' && (
           <Pressable onPress={() => setSearch('')} hitSlop={12} accessibilityLabel="Clear search">

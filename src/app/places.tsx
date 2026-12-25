@@ -1,11 +1,11 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choices, Swatches } from '../components/Choices';
-import { Place, PlaceType, useApp } from '../lib/store';
+import { OTHER, Place, PlaceType, useApp } from '../lib/store';
 import { TYPE_COLOURS } from '../lib/theme';
 
 export default function PlacesScreen() {
@@ -55,7 +55,7 @@ function PlaceList() {
         <View style={styles.grow}>
           <Text style={[styles.name, { color: colours.text }]}>{place.name}</Text>
           <Text style={{ color: colours.muted }}>
-            {types.filter((type) => place.typeIds.includes(type.id)).map((type) => type.name).join(', ') || 'No type yet'}
+            {types.filter((type) => place.typeIds.includes(type.id)).map((type) => type.name).join(', ')}
           </Text>
         </View>
       </Pressable>
@@ -67,6 +67,12 @@ function PlaceList() {
 function TypeList() {
   const { places, setPlaces, types, setTypes, colours } = useApp();
   const [colouringId, setColouringId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const ownTypes = types.filter((type) => type.id !== OTHER.id);
+  const newColour = TYPE_COLOURS[types.length % TYPE_COLOURS.length];
+
+  // Leaving the tab finishes adding a type
+  useFocusEffect(useCallback(() => () => setAdding(false), []));
 
   function change(id: string, changes: Partial<PlaceType>) {
     setTypes(types.map((type) => (type.id === id ? { ...type, ...changes } : type)));
@@ -74,21 +80,31 @@ function TypeList() {
 
   function remove(id: string) {
     setTypes(types.filter((type) => type.id !== id));
-    setPlaces(places.map((place) => ({ ...place, typeIds: place.typeIds.filter((typeId) => typeId !== id) })));
+    setPlaces(
+      places.map((place) => {
+        const typeIds = place.typeIds.filter((typeId) => typeId !== id);
+        return { ...place, typeIds: typeIds.length ? typeIds : [OTHER.id] };
+      }),
+    );
   }
 
   function confirmDelete(type: PlaceType) {
     const used = places.filter((place) => place.typeIds.includes(type.id)).length;
     if (used === 0) return remove(type.id);
-    Alert.alert(`Delete ${type.name}?`, `${used} of your places use it. They'll stay on the map without this type.`, [
+    Alert.alert(`Delete ${type.name}?`, `${used} of your places use it. Any with no other type will become Other.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => remove(type.id) },
     ]);
   }
 
+  function add(name: string) {
+    const newType = { id: String(Date.now()), name, colour: newColour };
+    setTypes((current) => [...current.filter((type) => type.id !== OTHER.id), newType, OTHER]);
+  }
+
   return (
     <>
-      {types.map((type) => (
+      {ownTypes.map((type) => (
         <View key={type.id} style={styles.type}>
           <View style={[styles.row, { borderBottomColor: colours.line }]}>
             <Pressable
@@ -97,11 +113,7 @@ function TypeList() {
               style={[styles.typeColour, { backgroundColor: type.colour }]}
               onPress={() => setColouringId(colouringId === type.id ? null : type.id)}
             />
-            <TextInput
-              style={[styles.grow, styles.name, { color: colours.text }]}
-              value={type.name}
-              onChangeText={(name) => change(type.id, { name })}
-            />
+            <TypeName name={type.name} onChange={(name) => change(type.id, { name })} />
             <DeleteButton label={`Delete ${type.name}`} onPress={() => confirmDelete(type)} />
           </View>
           {colouringId === type.id && (
@@ -109,12 +121,66 @@ function TypeList() {
           )}
         </View>
       ))}
-      <Pressable
-        style={[styles.add, { borderColor: colours.line }]}
-        onPress={() => setTypes([...types, { id: String(Date.now()), name: 'New type', colour: TYPE_COLOURS[types.length % TYPE_COLOURS.length] }])}>
-        <Text style={{ color: colours.accent, fontWeight: '600' }}>Add a type</Text>
-      </Pressable>
+      {adding && <NewType colour={newColour} onAdd={add} onDone={() => setAdding(false)} />}
+      <View style={[styles.row, { borderBottomColor: colours.line }]}>
+        <View style={[styles.typeColour, { backgroundColor: OTHER.colour }]} />
+        <Text style={[styles.grow, styles.name, { color: colours.text }]}>{OTHER.name}</Text>
+        <MaterialCommunityIcons name="lock-outline" size={22} color={colours.muted} accessibilityLabel="Can't be deleted" />
+      </View>
+      {!adding && (
+        <Pressable style={[styles.add, { borderColor: colours.line }]} onPress={() => setAdding(true)}>
+          <Text style={{ color: colours.accent, fontWeight: '600' }}>Add a type</Text>
+        </Pressable>
+      )}
     </>
+  );
+}
+
+function NewType({ colour, onAdd, onDone }: { colour: string; onAdd: (name: string) => void; onDone: () => void }) {
+  const { colours } = useApp();
+  const name = useRef('');
+
+  // Saved when this row goes away, however that happens. With no name, nothing is added
+  useEffect(() => {
+    return () => {
+      if (name.current.trim()) onAdd(name.current.trim());
+    };
+  }, []);
+
+  return (
+    <View style={[styles.row, { borderBottomColor: colours.line }]}>
+      <View style={[styles.typeColour, { backgroundColor: colour }]} />
+      <TextInput
+        style={[styles.grow, styles.name, { color: colours.text }]}
+        placeholder="New type"
+        placeholderTextColor={colours.muted}
+        autoFocus
+        onChangeText={(text) => (name.current = text)}
+        onBlur={onDone}
+      />
+    </View>
+  );
+}
+
+// The box can be empty while typing, but the type keeps its old name until there's a new one
+function TypeName({ name, onChange }: { name: string; onChange: (name: string) => void }) {
+  const { colours } = useApp();
+  const [text, setText] = useState(name);
+  const [oldName, setOldName] = useState(name);
+
+  return (
+    <TextInput
+      style={[styles.grow, styles.name, { color: colours.text }]}
+      value={text}
+      placeholder={oldName}
+      placeholderTextColor={colours.muted}
+      onFocus={() => setOldName(name)}
+      onChangeText={(newText) => {
+        setText(newText);
+        onChange(newText.trim() || oldName);
+      }}
+      onBlur={() => setText(name)}
+    />
   );
 }
 

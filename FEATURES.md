@@ -14,6 +14,7 @@ For Android and iPhone.
 ## Tabs
 
 - **Map**
+- **Places**
 - **Settings**
 
 More can be added when a feature needs one.
@@ -24,7 +25,12 @@ More can be added when a feature needs one.
 - Full-size Google map showing your places as pins
 - Search bar at the top
 - Add button, filter button and "where am I" button
-- Pin colour and icon show the type of place; a small tick means you've ridden it
+- Pins are coloured dots that grow as you zoom in, with names when you're close
+- Dot colour shows the type of place; a small tick means you've ridden it
+- Your home station and home address have their own pins
+- A go home button, which you can turn off
+- Arrows at the edge point to places off screen, sharing one when they're in the same direction. You can turn these off too
+- Google's own light or dark map, to match the app
 
 ### 2. Place card
 Tap a pin and a card slides up. The map stays visible behind it.
@@ -54,11 +60,15 @@ Only a name and type are needed. Notes, photos and a rating can wait. A new plac
 - Ridden or not ridden
 - Minimum rating
 
-### 5. Settings
-- Home stations
-- Home address, if you want to add one
-- What the map opens on: home station, home address or where you left it
-- Types: add, rename, recolour, remove
+### 5. Places
+- A list of everything you've saved. Tap one to see it on the map, or delete it
+- Types: add, rename, recolour, remove. "Other" is always there
+
+### 6. Settings
+- Home station and home address, both optional
+- What the map opens on: home station, home address, where you left it, or a custom view you set on the map
+- How zoomed in it opens on your station or address
+- Dark or light, and a main colour
 
 ## The features
 
@@ -75,9 +85,8 @@ Only a name and type are needed. Notes, photos and a rating can wait. A new plac
 
 ### Getting there
 
-**Home stations**
-- Choose any station by searching for it; nothing is built in
-- Save more than one, with the top one used by default
+**Home station**
+- Optional. Choose any station by searching for it; nothing is built in
 
 **Home address**
 - Optional, and private to you
@@ -107,4 +116,4 @@ Only a name and type are needed. Notes, photos and a rating can wait. A new plac
 - Importing places. The map starts empty.
 - A ready-made database of trails
 - Maintenance or bike setup advice
-- Visit log, separate ratings for flow or jumps, drainage settings, conditions-coloured pins, "rideable now" filter, theme options, backup and restore
+- Visit log, separate ratings for flow or jumps, drainage settings, conditions-coloured pins, "rideable now" filter, backup and restore
