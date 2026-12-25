@@ -9,7 +9,9 @@ For Android and iPhone.
 1. **The map is the main thing.** It's what opens first and gets the most space. Other tabs are fine when something needs its own page.
 2. **Short answer first, detail on tap.** "Mostly dry" comes before the daily rain. "1h 12m by train" comes before the list of changes.
 3. **Everything about a place lives in that place.** Weather, trains, photos and rating are not scattered across the app.
-4. **Empty things stay small.** With no photos there's no big empty photo box, just a way to add one.
+4. **Anyone can use it first time.** It works like the apps people already know, with the same words, swipes and buttons.
+5. **It feels smooth.** Things follow your finger and never jump or lag.
+6. **Empty things stay small.** With no photos there's no big empty photo box, just a way to add one.
 
 ## Tabs
 
@@ -33,14 +35,14 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 - Search bar at the top
 - Add button, filter button and "where am I" button
 - Pins are coloured dots that grow as you zoom in, with names when you're close
-- Dot colour shows the type of place; a small tick means you've ridden it
+- Dot colour shows the type of place
 - Your home station and home address have their own pins
 - A go home button, which you can turn off
 - Arrows at the edge point to places off screen, sharing one when they're in the same direction. You can turn these off too
 - Google's own light or dark map, to match the app
 
 ### 2. Place card
-Tap a pin and a card slides up. The map stays visible behind it.
+Tap a pin and a card slides up. The map stays visible behind it. It's one card: drag it up to see everything, down to make it small again, and down once more to close it.
 
 **Small card, the quick look:**
 

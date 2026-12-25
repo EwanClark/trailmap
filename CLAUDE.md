@@ -4,8 +4,9 @@ A phone app for keeping your own map of MTB places. Android first, iPhone too.
 
 - `FEATURES.md`: what the app does, and what it doesn't
 - `STACK.md`: what it's built with and how it fits together
+- `TODO.md`: jobs that aren't features, like freshening up the app
 
-These describe the finished app. They are not a to-do list, so don't build something just because it's in there.
+`FEATURES.md` and `STACK.md` describe the finished app. They are not a to-do list, so don't build something just because it's in there.
 
 ## How to work
 
@@ -19,6 +20,18 @@ These describe the finished app. They are not a to-do list, so don't build somet
 - **I like the shadcn look.** shadcn/ui itself is web only; React Native Reusables is the phone version. Only bring it in when a component is really needed, and ask first.
 - **Explain things plainly.** Short answers, no jargon.
 - **Never put keys or passwords in the code.** They go in `.env.local`, which git ignores.
+
+## How it should feel
+
+Working isn't enough. It should feel as good to use as the best apps people already have.
+
+- **Anyone can use it first time.** Someone who has never seen it should know what to do without being told.
+- **Work like other apps do.** Before building something, think how Google Maps or a similar app does it, and do that. Cards drag up and down, swiping down closes them, and back goes back.
+- **Things grow and move, they don't get swapped.** Opening a card makes that card bigger. It never brings up a different one.
+- **Smooth, always.** Movement follows your finger, starts straight away and never jumps. Aim for 120 fps.
+- **Fewer taps.** Don't make someone press a button when a swipe or a good default would do.
+- **Use the words other apps use.** Short and professional: "Current location", not "Where I am".
+- **Don't go over the top.** Clean and quick beats fancy.
 
 ## Git
 
