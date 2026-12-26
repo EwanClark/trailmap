@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, ReactNode, useContext, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import type { Region } from 'react-native-maps';
 
@@ -135,16 +135,18 @@ function useStore() {
   }, [loaded, settings]);
 
   const filtering = filter.typeIds.length > 0 || filter.ridden !== 'any' || filter.rating > 0;
-  const shownPlaces = useMemo(
-    () =>
-      places.filter(
-        (place) =>
-          (filter.typeIds.length === 0 || place.typeIds.some((id) => filter.typeIds.includes(id))) &&
-          (filter.ridden === 'any' || (filter.ridden === 'ridden') === (place.ridden ?? false)) &&
-          (place.rating ?? 0) >= filter.rating,
-      ),
-    [places, filter],
-  );
+  // Grouping the pins on the map again is slow, so what you tapped changes first and the map catches up
+  const latestPlaces = useDeferredValue(places);
+  const latestFilter = useDeferredValue(filter);
+  const shownPlaces = useMemo(() => {
+    const { typeIds, ridden, rating } = latestFilter;
+    return latestPlaces.filter(
+      (place) =>
+        (typeIds.length === 0 || place.typeIds.some((id) => typeIds.includes(id))) &&
+        (ridden === 'any' || (ridden === 'ridden') === (place.ridden ?? false)) &&
+        (place.rating ?? 0) >= rating,
+    );
+  }, [latestPlaces, latestFilter]);
 
   // A deleted type can't be filtered by any more
   useEffect(() => {

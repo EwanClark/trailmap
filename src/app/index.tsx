@@ -71,6 +71,11 @@ export default function MapScreen() {
   const [cardHeight, setCardHeight] = useState(0);
   const [foundStation, setFoundStation] = useState<TrainStation | null>(null);
   const [findingMe, setFindingMe] = useState(false);
+  // If you've moved the map yourself since opening a place
+  const movedMap = useRef(false);
+  // For moving the map from another tab. Android remakes the map when you come back to it, which can lose the move,
+  // so it's done again once the map is ready
+  const goingTo = useRef<Region | null>(null);
 
   const selected = places.find((place) => place.id === selectedId);
   const open = draft ?? selected;
@@ -169,7 +174,6 @@ export default function MapScreen() {
   }, [taps]);
 
   // Then makes room for its station if that's needed, unless you've started moving the map yourself
-  const movedMap = useRef(false);
   useEffect(() => {
     if (!station || !selected || movedMap.current) return;
     const { latitude, longitude, latitudeDelta, longitudeDelta } = view.current;
@@ -184,9 +188,6 @@ export default function MapScreen() {
     map.current?.animateToRegion(around(place, size), 600);
   }
 
-  // For moving the map from another tab. Android remakes the map when you come back to it, which can lose the move,
-  // so it's done again once the map is ready
-  const goingTo = useRef<Region | null>(null);
   function jumpTo(newRegion: Region) {
     goingTo.current = newRegion;
     map.current?.animateToRegion(newRegion, 0);
@@ -276,6 +277,11 @@ export default function MapScreen() {
     }
   }
 
+  function cancelPin() {
+    close();
+    setMode('normal');
+  }
+
   // Android's back swipe cancels what you're doing instead of leaving the app
   const canCancel = draft !== null || mode !== 'normal';
   useFocusEffect(
@@ -293,11 +299,6 @@ export default function MapScreen() {
     close();
     setFiltersOpen(false);
     setMode('droppingPin');
-  }
-
-  function cancelPin() {
-    close();
-    setMode('normal');
   }
 
   async function dropPin() {

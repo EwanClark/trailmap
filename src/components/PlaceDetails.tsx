@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useState } from 'react';
+import { startTransition, useOptimistic, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { usefulHours } from '../lib/hours';
@@ -86,19 +86,7 @@ export function PlaceDetails({ place, weather, travel, onDragging }: Props) {
   return (
     <View style={styles.details}>
       <View style={styles.yours}>
-        <Tappable
-          style={[styles.ridden, { borderColor: place.ridden ? colours.accent : colours.line }]}
-          hitSlop={6}
-          onPress={() => changePlace(place.id, { ridden: !place.ridden })}>
-          <MaterialCommunityIcons
-            name={place.ridden ? 'check-circle' : 'circle-outline'}
-            size={18}
-            color={place.ridden ? colours.accent : colours.muted}
-          />
-          <Text style={{ color: place.ridden ? colours.text : colours.muted, fontSize: 15 }}>
-            {place.ridden ? 'Ridden' : 'Mark as ridden'}
-          </Text>
-        </Tappable>
+        <Ridden ridden={place.ridden ?? false} onChange={(ridden) => changePlace(place.id, { ridden })} />
         <Stars value={place.rating ?? 0} onChange={(rating) => changePlace(place.id, { rating })} />
       </View>
 
@@ -148,6 +136,26 @@ export function PlaceDetails({ place, weather, travel, onDragging }: Props) {
         onChangeText={(notes) => changePlace(place.id, { notes })}
       />
     </View>
+  );
+}
+
+function Ridden({ ridden, onChange }: { ridden: boolean; onChange: (ridden: boolean) => void }) {
+  const { colours } = useApp();
+  // Changes straight away, then the rest of the app catches up
+  const [on, setOn] = useOptimistic(ridden);
+
+  function toggle() {
+    startTransition(() => {
+      setOn(!on);
+      onChange(!on);
+    });
+  }
+
+  return (
+    <Tappable style={[styles.ridden, { borderColor: on ? colours.accent : colours.line }]} hitSlop={6} onPress={toggle}>
+      <MaterialCommunityIcons name={on ? 'check-circle' : 'circle-outline'} size={18} color={on ? colours.accent : colours.muted} />
+      <Text style={{ color: on ? colours.text : colours.muted, fontSize: 15 }}>{on ? 'Ridden' : 'Mark as ridden'}</Text>
+    </Tappable>
   );
 }
 

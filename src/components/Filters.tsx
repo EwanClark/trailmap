@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { startTransition, useCallback, useOptimistic } from 'react';
 import { BackHandler, LayoutAnimation, StyleSheet, Text, View } from 'react-native';
 
 import { useApp } from '../lib/store';
@@ -16,7 +16,7 @@ export function FilterButton({ onPress }: { onPress: () => void }) {
     <Tappable
       onPress={() => {
         // Makes the filters grow and shrink instead of popping in
-        LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity'));
+        LayoutAnimation.configureNext(LayoutAnimation.create(150, 'easeOut', 'opacity'));
         onPress();
       }}
       hitSlop={12}
@@ -30,6 +30,8 @@ export function FilterButton({ onPress }: { onPress: () => void }) {
 // The map and the Places tab share the same filters
 export function Filters({ onClose }: { onClose: () => void }) {
   const { places, shownPlaces, types, filter, changeFilter, clearFilter, filtering, colours } = useApp();
+  // Lights up straight away, then the map catches up
+  const [picked, setPicked] = useOptimistic(filter.typeIds);
 
   // Android's back swipe closes the filters first
   useFocusEffect(
@@ -39,19 +41,22 @@ export function Filters({ onClose }: { onClose: () => void }) {
         return true;
       });
       return () => listener.remove();
-    }, []),
+    }, [onClose]),
   );
 
   function toggleType(id: string) {
-    const typeIds = filter.typeIds.includes(id) ? filter.typeIds.filter((typeId) => typeId !== id) : [...filter.typeIds, id];
-    changeFilter({ typeIds });
+    const typeIds = picked.includes(id) ? picked.filter((typeId) => typeId !== id) : [...picked, id];
+    startTransition(() => {
+      setPicked(typeIds);
+      changeFilter({ typeIds });
+    });
   }
 
   return (
     <View style={styles.filters}>
       <View style={styles.chips}>
         {types.map((type) => (
-          <TypeChip key={type.id} type={type} on={filter.typeIds.includes(type.id)} onPress={() => toggleType(type.id)} />
+          <TypeChip key={type.id} type={type} on={picked.includes(type.id)} onPress={() => toggleType(type.id)} />
         ))}
       </View>
       <Choices

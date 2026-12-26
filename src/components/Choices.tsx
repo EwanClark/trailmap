@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { ReactNode, startTransition, useOptimistic } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Tappable } from './Tappable';
@@ -12,15 +12,25 @@ type ChoicesProps<T extends string> = {
 
 export function Choices<T extends string>({ options, value, onChange }: ChoicesProps<T>) {
   const { colours } = useApp();
+  // Moves straight away, then the rest of the app catches up
+  const [chosen, setChosen] = useOptimistic(value);
+
+  function choose(newValue: T) {
+    startTransition(() => {
+      setChosen(newValue);
+      onChange(newValue);
+    });
+  }
+
   return (
     <View style={[styles.choices, { backgroundColor: colours.surface, borderColor: colours.line }]}>
       {options.map((option) => {
-        const on = option.value === value;
+        const on = option.value === chosen;
         return (
           <Tappable
             key={option.value}
             style={[styles.choice, on && { backgroundColor: colours.accent }]}
-            onPress={() => onChange(option.value)}>
+            onPress={() => choose(option.value)}>
             <Text style={{ color: on ? '#fff' : colours.muted, fontWeight: '600' }}>{option.label}</Text>
           </Tappable>
         );

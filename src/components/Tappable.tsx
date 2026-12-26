@@ -6,19 +6,25 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 type Props = Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle> };
 
 // A button that dips very slightly while it's pressed
-export function Tappable({ style, ...props }: Props) {
+export function Tappable({ style, onPressIn, onPressOut, ...props }: Props) {
   const [scale] = useState(() => new Animated.Value(1));
 
-  function scaleTo(toValue: number) {
-    Animated.timing(scale, { toValue, duration: 120, useNativeDriver: true }).start();
+  function scaleTo(toValue: number, duration: number) {
+    Animated.timing(scale, { toValue, duration, useNativeDriver: true }).start();
   }
 
   return (
     <AnimatedPressable
       {...props}
       style={[style, { transform: [{ scale }] }]}
-      onPressIn={() => scaleTo(0.97)}
-      onPressOut={() => scaleTo(1)}
+      onPressIn={(event) => {
+        scaleTo(0.96, 50);
+        onPressIn?.(event);
+      }}
+      onPressOut={(event) => {
+        scaleTo(1, 120);
+        onPressOut?.(event);
+      }}
     />
   );
 }

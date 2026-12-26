@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useState } from 'react';
+import { startTransition, useOptimistic, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Tappable } from './Tappable';
@@ -11,12 +11,21 @@ type Props = { selected: string[]; onChange: (typeIds: string[]) => void };
 export function TypePicker({ selected, onChange }: Props) {
   const { types, addType, newTypeColour, colours } = useApp();
   const [newName, setNewName] = useState<string | null>(null);
+  // Lights up straight away, then the rest of the app catches up
+  const [picked, setPicked] = useOptimistic(selected);
+
+  function pick(typeIds: string[]) {
+    startTransition(() => {
+      setPicked(typeIds);
+      onChange(typeIds);
+    });
+  }
 
   // Other is only for when nothing else fits, so it's never picked alongside another type
   function toggle(id: string) {
-    if (selected.includes(id)) onChange(selected.filter((typeId) => typeId !== id));
-    else if (id === OTHER.id) onChange([OTHER.id]);
-    else onChange([...selected.filter((typeId) => typeId !== OTHER.id), id]);
+    if (picked.includes(id)) pick(picked.filter((typeId) => typeId !== id));
+    else if (id === OTHER.id) pick([OTHER.id]);
+    else pick([...picked.filter((typeId) => typeId !== OTHER.id), id]);
   }
 
   // A new type is picked straight away. With no name, nothing is added
@@ -29,7 +38,7 @@ export function TypePicker({ selected, onChange }: Props) {
   return (
     <View style={styles.chips}>
       {types.map((type) => (
-        <TypeChip key={type.id} type={type} on={selected.includes(type.id)} onPress={() => toggle(type.id)} />
+        <TypeChip key={type.id} type={type} on={picked.includes(type.id)} onPress={() => toggle(type.id)} />
       ))}
       {newName === null ? (
         <Tappable style={[styles.chip, { borderColor: colours.line }]} onPress={() => setNewName('')}>

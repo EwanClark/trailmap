@@ -4,6 +4,7 @@
 
 **The app**
 - **Expo (React Native) + TypeScript:** the app itself, for Android and iPhone
+- **React Compiler:** only redraws what changed, so taps feel instant
 - **Expo Router:** the tabs and screens
 - **react-native-maps:** the Google map and pins
 - **Expo Image Picker and File System:** choosing photos and keeping them on your phone

@@ -278,6 +278,8 @@ async function getWeather(latitude: string, longitude: string) {
 }
 
 export function useWeather(place: { latitude: number; longitude: number }) {
+  // React Compiler can't tell when "saved" changes, so it would keep showing the old weather
+  'use no memo';
   // To about a kilometre, which is plenty for weather and doesn't give away the exact spot
   const latitude = place.latitude.toFixed(2);
   const longitude = place.longitude.toFixed(2);

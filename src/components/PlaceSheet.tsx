@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from 'expo-router';
-import { ComponentRef, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { ComponentRef, memo, useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   BackHandler,
@@ -55,6 +55,8 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
   const weather = useWeather(place);
   const travel = useTravel(place);
   useGoogleInfo(place);
+  // The small card shows first, then this fills in the rest, so it slides up as soon as you tap a pin
+  const detailsId = useDeferredValue(place.id, null);
   const { stations, closestIsHome } = travel.train;
   const station = travel.modes.includes('train') ? stations?.[0] : undefined;
   useEffect(() => {
@@ -316,7 +318,9 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
                 useNativeDriver: true,
                 listener: ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => setAtTop(nativeEvent.contentOffset.y < 1),
               })}>
-              <PlaceDetails key={place.id} place={place} weather={weather} travel={travel} onDragging={setDraggingPhoto} />
+              {detailsId === place.id && (
+                <PlaceDetails key={place.id} place={place} weather={weather} travel={travel} onDragging={setDraggingPhoto} />
+              )}
             </Animated.ScrollView>
           </GestureDetector>
           <Animated.View pointerEvents="none" style={[styles.edge, { backgroundColor: colours.muted, opacity: edge }]} />

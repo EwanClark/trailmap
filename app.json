@@ -32,6 +32,9 @@
         }
       ],
       "expo-video"
-    ]
+    ],
+    "experiments": {
+      "reactCompiler": true
+    }
   }
 }

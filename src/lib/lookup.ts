@@ -24,6 +24,8 @@ function save(key: string, result: unknown, keepFor: number) {
 
 // Looks something up and remembers it for 3 months. Without a key there's nothing to look up
 export function useLookup<T>(key: string | null, lookUp: () => Promise<T>) {
+  // React Compiler can't tell when "saved" changes, so it would keep showing the old answer
+  'use no memo';
   const [, setLoadedAt] = useState(0);
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
