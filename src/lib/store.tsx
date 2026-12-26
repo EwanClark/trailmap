@@ -17,7 +17,9 @@ export type Place = FoundPlace & {
   photos?: string[];
   // How you usually get there. Guessed from how far it is until you choose
   travel?: TravelMode[];
+  bikes?: Bike[];
 };
+export type Bike = 'mountain-bike' | 'full-suspension' | 'dirt-jumper';
 // The app calls these tags, because a place can have as many as you like
 export type PlaceType = { id: string; name: string; colour: string };
 

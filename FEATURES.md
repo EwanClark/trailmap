@@ -99,6 +99,7 @@ The map and the Places tab share the same filters. They're cleared when the app 
 ### Places
 - Name, location, notes and photos
 - One or more tags, so a bike park can also be tagged Uplift. Starting set: bike park, pump track, jumps, trails, urban feature, bike shop, uplift, other
+- Suggested bike: mountain bike, full suspension mountain bike or dirt jumper. Pick as many as you like
 - Ridden or not ridden
 - One star rating
 

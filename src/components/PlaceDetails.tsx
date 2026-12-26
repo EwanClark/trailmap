@@ -9,6 +9,7 @@ import { showDialog } from './Dialog';
 import { GettingThere, useTravel } from './GettingThere';
 import { PhotoViewer } from './PhotoViewer';
 import { Stars } from './Stars';
+import { SuggestedBikes } from './SuggestedBikes';
 import { Tappable } from './Tappable';
 import { TypePicker } from './TypePicker';
 import { WeatherDays } from './WeatherInfo';
@@ -87,6 +88,8 @@ export function PlaceDetails({ place, weather, travel }: Props) {
         selected={place.typeIds}
         onChange={(typeIds) => changePlace(place.id, { typeIds: typeIds.length ? typeIds : [OTHER.id] })}
       />
+
+      <SuggestedBikes place={place} />
 
       <WeatherDays {...weather} />
 
