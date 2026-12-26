@@ -127,8 +127,8 @@ The map and the Places tab share the same filters. They're cleared when the app 
 - Says where Oyster works and which ticket to buy
 
 **Drive**
-- Drive time from your home address, or your home station if you haven't added one
-- A button opens the directions in Google Maps
+- Drive time from your home address, or your home station if you haven't added one. It doesn't count traffic
+- A button opens the directions in Google Maps, starting from where you are and with live traffic
 
 ### Mates
 - Share places with your mates

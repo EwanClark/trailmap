@@ -2,18 +2,22 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import type { useDrive } from '../lib/drive';
 import { deletePhoto, photoUri, pickPhotos } from '../lib/photos';
 import { OTHER, Place, useApp } from '../lib/store';
 import type { useWeather } from '../lib/weather';
 import { showDialog } from './Dialog';
+import { GettingThere } from './GettingThere';
 import { PhotoViewer } from './PhotoViewer';
 import { Stars } from './Stars';
 import { Tappable } from './Tappable';
 import { TypePicker } from './TypePicker';
 import { WeatherDays } from './WeatherInfo';
 
+type Props = { place: Place; weather: ReturnType<typeof useWeather>; drive: ReturnType<typeof useDrive> };
+
 // Everything about a place, shown when its card is open
-export function PlaceDetails({ place, weather }: { place: Place; weather: ReturnType<typeof useWeather> }) {
+export function PlaceDetails({ place, weather, drive }: Props) {
   const { changePlace, colours } = useApp();
   const photos = place.photos ?? [];
   const [viewing, setViewing] = useState<number | null>(null);
@@ -89,6 +93,8 @@ export function PlaceDetails({ place, weather }: { place: Place; weather: Return
 
       <WeatherDays {...weather} />
 
+      <GettingThere place={place} {...drive} />
+
       <TextInput
         style={[styles.notes, { color: colours.text, backgroundColor: colours.background, borderColor: colours.line }]}
         placeholder="Add notes"
@@ -97,13 +103,6 @@ export function PlaceDetails({ place, weather }: { place: Place; weather: Return
         defaultValue={place.notes}
         onChangeText={(notes) => changePlace(place.id, { notes })}
       />
-
-      {/* Where the travel times will go */}
-      <View style={[styles.gettingThere, { borderColor: colours.line }]}>
-        <MaterialCommunityIcons name="train" size={24} color={colours.muted} />
-        <Text style={[styles.gettingThereTitle, { color: colours.muted }]}>Getting there</Text>
-        <Text style={{ color: colours.muted, fontSize: 13 }}>Coming soon</Text>
-      </View>
     </View>
   );
 }
@@ -118,6 +117,4 @@ const styles = StyleSheet.create({
   addPhoto: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 14, borderRadius: 16, borderWidth: 1 },
   addPhotoTall: { flexGrow: 0, height: 180 },
   notes: { minHeight: 90, padding: 14, borderRadius: 16, borderWidth: 1, fontSize: 16, textAlignVertical: 'top' },
-  gettingThere: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, borderWidth: 1 },
-  gettingThereTitle: { flex: 1, fontWeight: '600' },
 });

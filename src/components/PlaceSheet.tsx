@@ -14,10 +14,12 @@ import {
   View,
 } from 'react-native';
 
+import { useDrive } from '../lib/drive';
 import { Place, useApp } from '../lib/store';
 import { STAR } from '../lib/theme';
 import { useWeather } from '../lib/weather';
 import { confirmDelete } from './Dialog';
+import { DriveSummary } from './GettingThere';
 import { NameInput } from './NameInput';
 import { PlaceDetails } from './PlaceDetails';
 import { Tappable } from './Tappable';
@@ -39,6 +41,7 @@ type Props = {
 export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeight, topSpace, onClose, onSmallHeight }: Props) {
   const { types, changePlace, deletePlace, typeColour, colours } = useApp();
   const weather = useWeather(place);
+  const drive = useDrive(place);
   const height = mapHeight - topSpace;
   // 0 is fully open, 1 is small and 2 is closed. The screen can then change size without the card having to move
   const [position] = useState(() => new Animated.Value(2));
@@ -213,7 +216,10 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
               <MaterialCommunityIcons name="close" size={24} color={colours.muted} />
             </Tappable>
           </View>
-          <WeatherSummary {...weather} />
+          <View style={styles.summary}>
+            <WeatherSummary {...weather} />
+            <DriveSummary {...drive} />
+          </View>
         </Pressable>
 
         <ScrollView
@@ -225,7 +231,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
           automaticallyAdjustKeyboardInsets
           scrollEventThrottle={16}
           onScroll={(event) => (scrolled.current = event.nativeEvent.contentOffset.y)}>
-          <PlaceDetails key={place.id} place={place} weather={weather} />
+          <PlaceDetails key={place.id} place={place} weather={weather} drive={drive} />
         </ScrollView>
       </Animated.View>
     </View>
@@ -245,4 +251,5 @@ const styles = StyleSheet.create({
   details: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   types: { flexShrink: 1, fontSize: 15 },
+  summary: { gap: 6, paddingHorizontal: 18, paddingBottom: 18 },
 });

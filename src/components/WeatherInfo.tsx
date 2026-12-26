@@ -5,36 +5,24 @@ import { LayoutAnimation, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../lib/store';
 import { RAIN } from '../lib/theme';
 import { compass, Day, describeDrops, useWeather, Wind } from '../lib/weather';
+import { SummaryLine } from './SummaryLine';
 import { Tappable } from './Tappable';
 
 type Props = ReturnType<typeof useWeather>;
 
-// The short answer, for the small card. It's always two lines, so the card doesn't change size when the weather arrives
+// The short answer, for the small card
 export function WeatherSummary({ weather, failed }: Props) {
   const waiting = failed ? 'Weather unavailable' : 'Checking the weather...';
   return (
-    <View style={styles.summary}>
+    <>
       <SummaryLine icon="weather-windy" title={weather?.windiness} text={weather ? ` · ${describeWind(weather)}` : waiting} />
       <SummaryLine icon="water-outline" title={weather?.ground} text={weather ? ` · ${weather.reason}` : ''} />
-    </View>
+    </>
   );
 }
 
 function describeWind({ wind, windFrom, gusts }: Wind) {
   return `${Math.round(wind)} mph ${compass(windFrom)}, gusts ${Math.round(gusts)} mph`;
-}
-
-function SummaryLine({ icon, title, text }: { icon: 'water-outline' | 'weather-windy'; title?: string; text: string }) {
-  const { colours } = useApp();
-  return (
-    <View style={styles.line}>
-      <MaterialCommunityIcons name={icon} size={18} color={colours.muted} />
-      <Text numberOfLines={1} style={[styles.lineText, { color: colours.muted }]}>
-        <Text style={{ color: colours.text, fontWeight: '600' }}>{title}</Text>
-        {text}
-      </Text>
-    </View>
-  );
 }
 
 // When it last rained and what the next few days will be like, for the open card
@@ -128,9 +116,6 @@ function Row({ name, title, temperature, children }: { name: string; title: stri
 }
 
 const styles = StyleSheet.create({
-  summary: { gap: 6, paddingHorizontal: 18, paddingBottom: 18 },
-  line: { height: 20, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  lineText: { flex: 1, fontSize: 15 },
   weather: { gap: 10 },
   title: { fontSize: 16, fontWeight: '600' },
   failed: { flexDirection: 'row', justifyContent: 'space-between' },

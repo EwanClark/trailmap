@@ -68,3 +68,32 @@ export async function getNearbyStations({ latitude, longitude }: { latitude: num
     longitude: place.location.longitude,
   }));
 }
+
+export type Drive = { minutes: number; miles: number };
+type Spot = { latitude: number; longitude: number };
+
+// Without live traffic, which costs twice as much. Nothing comes back if you can't drive there
+export async function getDrive(from: Spot, to: Spot): Promise<Drive | null> {
+  const waypoint = ({ latitude, longitude }: Spot) => ({ location: { latLng: { latitude, longitude } } });
+  const response = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Goog-Api-Key': KEY,
+      'X-Goog-FieldMask': 'routes.duration,routes.distanceMeters',
+    },
+    body: JSON.stringify({
+      origin: waypoint(from),
+      destination: waypoint(to),
+      travelMode: 'DRIVE',
+      routingPreference: 'TRAFFIC_UNAWARE',
+    }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error?.message ?? 'Could not get the drive');
+
+  const route = data.routes?.[0];
+  if (!route) return null;
+  // The time comes as text, like "558s". Google leaves the distance out when it's 0
+  return { minutes: parseInt(route.duration) / 60, miles: (route.distanceMeters ?? 0) / 1609.344 };
+}
