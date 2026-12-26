@@ -39,7 +39,7 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 - Places on top of each other join into one pin with a number; tap it to zoom in and split them up
 - Home always shows, then your station. A small number on the pin says how many others are under it
 - When you're at home or your station, your blue dot moves to the corner of the pin so you can still see what it is
-- Dot colour shows the place's first tag, apart from Uplift, which only counts if it's the only one
+- Dot colour shows the place's first tag. Uplift and DJ recommended only count if there's no other tag
 - Your home station and home address have their own pins
 - Tapping a place zooms in on it, however far out you are
 - If you'd get the train there, its station shows with a dotted line between them, and the map makes room to fit both
@@ -103,8 +103,7 @@ The map and the Places tab share the same filters. They're cleared when the app 
 ### Places
 - Name, location, notes and photos
 - Opening hours, two photos, a short description, the website and whether there's parking, all from Google if it has them. They're saved with the place and refreshed every 3 months. If you remove one of Google's photos, they're left alone after that. Hours don't show for places that are always open
-- One or more tags, so a bike park can also be tagged Uplift. Starting set: bike park, pump track, jumps, trails, urban feature, bike shop, uplift, other
-- Suggested bike: mountain bike, full suspension mountain bike or dirt jumper. Pick as many as you like
+- One or more tags, so a bike park can also be tagged Uplift. Starting set: bike park, pump track, jumps, trails, urban feature, bike shop, uplift, DJ recommended (good on a dirt jumper), other
 - Ridden or not ridden
 - One star rating
 

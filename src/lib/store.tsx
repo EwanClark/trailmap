@@ -19,10 +19,8 @@ export type Place = FoundPlace & {
   photos?: string[];
   // How you usually get there. Guessed from how far it is until you choose
   travel?: TravelMode[];
-  bikes?: Bike[];
   google?: GoogleInfo;
 };
-export type Bike = 'mountain-bike' | 'full-suspension' | 'dirt-jumper';
 // The app calls these tags, because a place can have as many as you like
 export type PlaceType = { id: string; name: string; colour: string };
 
@@ -40,8 +38,8 @@ export type Settings = {
   zoomFactor: number;
   showHomeButton: boolean;
   showArrows: boolean;
-  // Urban feature and Uplift came later, so they're added once to phones that already had the app
-  hasNewTags: boolean;
+  // DJ recommended came later, so it's added once to phones that already had the app
+  hasDjTag: boolean;
   // Mine is the order you've dragged them into
   sortBy: 'mine' | 'home' | 'rating' | 'name';
 };
@@ -66,7 +64,7 @@ const DEFAULT_SETTINGS: Settings = {
   zoomFactor: 1,
   showHomeButton: true,
   showArrows: true,
-  hasNewTags: true,
+  hasDjTag: true,
   sortBy: 'mine',
 };
 
@@ -74,18 +72,34 @@ const DEFAULT_SETTINGS: Settings = {
 export const OTHER: PlaceType = { id: 'other', name: 'Other', colour: '#7d858d' };
 
 const UPLIFT: PlaceType = { id: 'uplift', name: 'Uplift', colour: '#0ca678' };
-const URBAN_FEATURE: PlaceType = { id: 'urban-feature', name: 'Urban feature', colour: '#e64980' };
+const DJ_RECOMMENDED: PlaceType = { id: 'dj-recommended', name: 'DJ recommended', colour: '#8d6e63' };
+// These say something about a place, not what it is
+const EXTRAS = [UPLIFT.id, DJ_RECOMMENDED.id];
 
 const DEFAULT_TYPES: PlaceType[] = [
-  { id: 'bike-park', name: 'Bike park', colour: '#d9480f' },
+  { id: 'bike-park', name: 'Bike park', colour: '#c92a2a' },
   { id: 'pump-track', name: 'Pump track', colour: '#1c7ed6' },
   { id: 'jumps', name: 'Jumps', colour: '#2f9e44' },
   { id: 'trails', name: 'Trails', colour: '#7048e8' },
-  URBAN_FEATURE,
-  { id: 'bike-shop', name: 'Bike shop', colour: '#f59f00' },
+  { id: 'urban-feature', name: 'Urban feature', colour: '#e64980' },
+  { id: 'bike-shop', name: 'Bike shop', colour: '#f76707' },
   UPLIFT,
+  DJ_RECOMMENDED,
   OTHER,
 ];
+
+// Places used to have suggested bikes, and Dirt jumper is a tag now
+function updatePlace({ bikes, ...place }: Place & { bikes?: string[] }): Place {
+  const typeIds = place.typeIds?.length ? place.typeIds : [OTHER.id];
+  return { ...place, typeIds: bikes?.includes('dirt-jumper') ? [...typeIds, DJ_RECOMMENDED.id] : typeIds };
+}
+
+// Bike park and Bike shop changed colour. Any you've picked yourself stay as they are
+function updateColour(type: PlaceType): PlaceType {
+  if (type.id === 'bike-park' && type.colour === '#d9480f') return { ...type, colour: '#c92a2a' };
+  if (type.id === 'bike-shop' && type.colour === '#f59f00') return { ...type, colour: '#f76707' };
+  return type;
+}
 
 // What the map can really open on, in case the chosen one has been removed or never set
 function getOpenOn({ openOn, homeStation, homeAddress, customView }: Settings): Settings['openOn'] {
@@ -115,15 +129,12 @@ function useStore() {
         ['places', 'types', 'settings', 'lastRegion'].map((key) => AsyncStorage.getItem(key)),
       );
       if (savedPlaces) {
-        setPlaces(JSON.parse(savedPlaces).map((p: Place) => ({ ...p, typeIds: p.typeIds?.length ? p.typeIds : [OTHER.id] })));
+        setPlaces(JSON.parse(savedPlaces).map(updatePlace));
       }
       if (savedTypes) {
         const ownTypes = JSON.parse(savedTypes).filter((type: PlaceType) => type.id !== OTHER.id);
-        const hasNewTags = savedSettings && JSON.parse(savedSettings).hasNewTags;
-        const newTags = [URBAN_FEATURE, UPLIFT].filter(
-          (tag) => !hasNewTags && !ownTypes.some((type: PlaceType) => type.name.toLowerCase() === tag.name.toLowerCase()),
-        );
-        setTypes([...ownTypes, ...newTags, OTHER]);
+        const hasDjTag = savedSettings && JSON.parse(savedSettings).hasDjTag;
+        setTypes(hasDjTag ? [...ownTypes, OTHER] : [...ownTypes.map(updateColour), DJ_RECOMMENDED, OTHER]);
       }
       if (savedSettings) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) });
       if (savedRegion) setLastRegion(JSON.parse(savedRegion));
@@ -218,9 +229,9 @@ function useStore() {
     // What it really looks like, so never "device"
     theme,
     colours: getColours(theme, settings.accent),
-    // The first tag picked colours the pin. Uplift says what a place has, not what it is, so anything else goes first
+    // The first tag picked colours the pin, but the extras only count if there's nothing else
     typeColour: (typeIds: string[]) => {
-      const mainId = typeIds.find((id) => id !== UPLIFT.id) ?? typeIds[0];
+      const mainId = typeIds.find((id) => !EXTRAS.includes(id)) ?? typeIds[0];
       return types.find((type) => type.id === mainId)?.colour ?? OTHER.colour;
     },
   };

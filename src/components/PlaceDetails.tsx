@@ -12,7 +12,6 @@ import { OpeningHours } from './OpeningHours';
 import { PhotoViewer } from './PhotoViewer';
 import { PlaceLinks } from './PlaceLinks';
 import { Stars } from './Stars';
-import { SuggestedBikes } from './SuggestedBikes';
 import { Tappable } from './Tappable';
 import { TypePicker } from './TypePicker';
 import { WeatherDays } from './WeatherInfo';
@@ -105,8 +104,6 @@ export function PlaceDetails({ place, weather, travel }: Props) {
         selected={place.typeIds}
         onChange={(typeIds) => changePlace(place.id, { typeIds: typeIds.length ? typeIds : [OTHER.id] })}
       />
-
-      <SuggestedBikes place={place} />
 
       <WeatherDays {...weather} />
 

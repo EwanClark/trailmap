@@ -11,7 +11,7 @@ export const STAR = '#f5a623';
 export const RAIN = '#3d9be9';
 
 export const TYPE_COLOURS = [
-  '#d9480f', '#f59f00', '#2f9e44', '#0ca678', '#1c7ed6',
+  '#f76707', '#f59f00', '#2f9e44', '#0ca678', '#1c7ed6',
   '#7048e8', '#e64980', '#c92a2a', '#8d6e63', '#6b7078',
 ];
 
