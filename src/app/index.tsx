@@ -7,13 +7,14 @@ import {
   BackHandler,
   Keyboard,
   KeyboardAvoidingView,
+  PixelRatio,
   Platform,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
-import MapView, { LatLng, PROVIDER_GOOGLE, Region } from 'react-native-maps';
+import MapView, { LatLng, Polyline, PROVIDER_GOOGLE, Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { showDialog } from '../components/Dialog';
@@ -22,7 +23,7 @@ import { FilterButton, Filters } from '../components/Filters';
 import { NameInput } from '../components/NameInput';
 import { Dot, GroupPin, HomePin, PlacePin } from '../components/Pins';
 import { PlaceSearch } from '../components/PlaceSearch';
-import { PlaceSheet } from '../components/PlaceSheet';
+import { PlaceSheet, TrainStation } from '../components/PlaceSheet';
 import { Tappable } from '../components/Tappable';
 import { TypePicker } from '../components/TypePicker';
 import type { FoundPlace } from '../lib/google';
@@ -32,6 +33,8 @@ import { NORMAL_ZOOM, Place, useApp } from '../lib/store';
 
 // Roughly the whole of the UK, used until a home is set
 const UK = { latitude: 54.5, longitude: -3.5, latitudeDelta: 11, longitudeDelta: 11 };
+// How close it zooms in on a place, in degrees across the screen. It's a bit under a mile
+const CLOSE_UP = 0.02;
 
 function around({ latitude, longitude }: { latitude: number; longitude: number }, size: number): Region {
   return { latitude, longitude, latitudeDelta: size, longitudeDelta: size };
@@ -56,6 +59,8 @@ export default function MapScreen() {
   const [screen, setScreen] = useState({ width: 0, height: 0 });
   const [draft, setDraft] = useState<Place | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Goes up each time you tap a place, so tapping the same one again goes back to it
+  const [taps, setTaps] = useState(0);
   // Changes each time a place is opened from the Places tab, so its card opens fully
   const [openedFully, setOpenedFully] = useState<string | null>(null);
   const [mode, setMode] = useState<'normal' | 'settingView' | 'viewSaved' | 'droppingPin'>('normal');
@@ -64,10 +69,13 @@ export default function MapScreen() {
   const [showMe, setShowMe] = useState(false);
   const [me, setMe] = useState<LatLng | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
+  const [foundStation, setFoundStation] = useState<TrainStation | null>(null);
   const [findingMe, setFindingMe] = useState(false);
 
   const selected = places.find((place) => place.id === selectedId);
   const open = draft ?? selected;
+  // The station for the place you have open. It can still be the last place's for a moment
+  const station = foundStation?.placeId === selectedId ? foundStation : null;
   // Places from Google already have a name, a dropped pin needs one
   const naming = draft?.id.startsWith('pin-') ?? false;
 
@@ -125,9 +133,54 @@ export default function MapScreen() {
     setDraft(null);
     setOpenedFully(null);
     setSelectedId(id);
+    setTaps((count) => count + 1);
+    movedMap.current = false;
   }, []);
 
-  function goTo(place: { latitude: number; longitude: number }, size = 0.02) {
+  // The part of the map to show so these spots fit between the search bar and the card, no closer than "closest"
+  function viewOf(spots: LatLng[], closest = CLOSE_UP): Region {
+    const top = (insets.top + 80) / screen.height;
+    // The card hasn't been measured the first time, so this is about how tall it is
+    const bottom = (cardHeight || 260) / screen.height;
+    const latitudes = spots.map((spot) => spot.latitude);
+    const longitudes = spots.map((spot) => spot.longitude);
+    const [south, north] = [Math.min(...latitudes), Math.max(...latitudes)];
+    const [west, east] = [Math.min(...longitudes), Math.max(...longitudes)];
+    const middle = (south + north) / 2;
+    // How many degrees tall the screen is for each degree wide
+    const shape = (Math.cos((middle * Math.PI) / 180) * screen.height) / screen.width;
+    // They fill 60% of the space, which leaves room for their names
+    const longitudeDelta = Math.max((east - west) / 0.6, (north - south) / 0.6 / (1 - top - bottom) / shape, closest);
+    const latitudeDelta = longitudeDelta * shape;
+    return { latitude: middle - (latitudeDelta * (bottom - top)) / 2, longitude: (west + east) / 2, latitudeDelta, longitudeDelta };
+  }
+
+  // Where the map was last sent for the place you have open
+  const view = useRef(region);
+  function showView(newView: Region) {
+    view.current = newView;
+    if (goingTo.current) goingTo.current = newView;
+    map.current?.animateToRegion(newView, 600);
+  }
+
+  // Zooms in on a place when you tap it. If you're already closer than that, it stays that close
+  useEffect(() => {
+    if (selected) showView(viewOf([selected], Math.min(CLOSE_UP, region.longitudeDelta)));
+  }, [taps]);
+
+  // Then makes room for its station if that's needed, unless you've started moving the map yourself
+  const movedMap = useRef(false);
+  useEffect(() => {
+    if (!station || !selected || movedMap.current) return;
+    const { latitude, longitude, latitudeDelta, longitudeDelta } = view.current;
+    // How far up and across the screen it is, from 0 to 1
+    const up = (station.latitude - latitude) / latitudeDelta + 0.5;
+    const across = (station.longitude - longitude) / longitudeDelta + 0.5;
+    const fits = up > (cardHeight + 40) / screen.height && up < 1 - (insets.top + 80) / screen.height && across > 0.1 && across < 0.9;
+    if (!fits) showView(viewOf([selected, station]));
+  }, [station, taps]);
+
+  function goTo(place: { latitude: number; longitude: number }, size = CLOSE_UP) {
     map.current?.animateToRegion(around(place, size), 600);
   }
 
@@ -151,13 +204,13 @@ export default function MapScreen() {
     if (place) {
       select(place.id);
       setOpenedFully(at ?? null);
-      jumpTo(around(place, 0.02));
+      jumpTo(viewOf(station && place.id === selectedId ? [place, station] : [place]));
     }
     // Home and the station don't have a card, so they're just shown on the map
     const homePlace = openedId === HOME ? homeAddress : openedId === STATION ? homeStation : null;
     if (homePlace) {
       close();
-      jumpTo(around(homePlace, 0.02));
+      jumpTo(around(homePlace, CLOSE_UP));
     }
   }, [at]);
 
@@ -283,10 +336,10 @@ export default function MapScreen() {
   }, [homeView?.latitude, homeView?.longitude, homeView?.longitudeDelta]);
 
   function pickResult(found: FoundPlace) {
-    goTo(found);
     if (places.some((place) => place.id === found.id)) {
       select(found.id);
     } else {
+      goTo(found);
       setSelectedId(null);
       setDraft({ ...found, typeIds: [] });
     }
@@ -325,13 +378,18 @@ export default function MapScreen() {
         initialRegion={mapStart}
         userInterfaceStyle={theme}
         toolbarEnabled={false}
+        // Google would centre the pin first, before it zooms in
+        moveOnMarkerPress={false}
         showsUserLocation={showMe && !meAt}
         showsMyLocationButton={false}
         // The arrows are worked out for a flat map with north at the top
         rotateEnabled={false}
         pitchEnabled={false}
         onMapReady={onMapReady}
-        onRegionChange={setRegion}
+        onRegionChange={(newRegion, { isGesture }) => {
+          setRegion(newRegion);
+          if (isGesture) movedMap.current = true;
+        }}
         onRegionChangeComplete={(newRegion) => {
           setRegion(newRegion);
           AsyncStorage.setItem('lastRegion', JSON.stringify(newRegion));
@@ -344,6 +402,33 @@ export default function MapScreen() {
           else if (filtersOpen) setFiltersOpen(false);
           else close();
         }}>
+        {station && selected && (
+          <Polyline
+            coordinates={[station, selected]}
+            strokeColor={typeColour(selected.typeIds)}
+            strokeWidth={5}
+            // With round ends, this makes dots
+            lineCap="round"
+            lineDashPattern={[1, PixelRatio.getPixelSizeForLayoutSize(6)]}
+            zIndex={1}
+          />
+        )}
+        {station && selected && !station.isHome && (
+          <HomePin
+            key={station.id}
+            icon="train"
+            visible
+            meHere={false}
+            onOpenGroup={noop}
+            name={station.name}
+            showName
+            darkMap={theme === 'dark'}
+            latitude={station.latitude}
+            longitude={station.longitude}
+            colour={typeColour(selected.typeIds)}
+            scale={scale}
+          />
+        )}
         {(draft ? [...places, draft] : places).map((place) => (
           <PlacePin
             key={place.id}
@@ -416,8 +501,8 @@ export default function MapScreen() {
           height={screen.height}
           topSpace={insets.top + 80}
           onPress={(target) => {
-            goTo(target);
-            if (!target.id.startsWith('home-')) select(target.id);
+            if (target.id.startsWith('home-')) goTo(target);
+            else select(target.id);
           }}
         />
       )}
@@ -573,6 +658,7 @@ export default function MapScreen() {
           topSpace={insets.top + 70}
           onClose={close}
           onSmallHeight={setCardHeight}
+          onStation={setFoundStation}
         />
       )}
     </View>

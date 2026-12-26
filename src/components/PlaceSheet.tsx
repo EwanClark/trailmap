@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 
+import type { FoundPlace } from '../lib/google';
 import { Place, useApp } from '../lib/store';
 import { STAR } from '../lib/theme';
 import { useWeather } from '../lib/weather';
@@ -34,13 +35,24 @@ type Props = {
   onClose: () => void;
   // How tall the small card is, so the map buttons can sit above it
   onSmallHeight: (height: number) => void;
+  // The station you'd get the train to, so the map can show it
+  onStation: (station: TrainStation | null) => void;
 };
 
+export type TrainStation = FoundPlace & { placeId: string; isHome: boolean };
+
 // One card for a place. It sits small at the bottom of the map and follows your finger up to show everything
-export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeight, topSpace, onClose, onSmallHeight }: Props) {
+export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeight, topSpace, onClose, onSmallHeight, onStation }: Props) {
   const { types, changePlace, deletePlace, typeColour, colours } = useApp();
   const weather = useWeather(place);
   const travel = useTravel(place);
+  const { stations, closestIsHome } = travel.train;
+  const station = travel.modes.includes('train') ? stations?.[0] : undefined;
+  useEffect(() => {
+    if (station) onStation({ ...station, placeId: place.id, isHome: closestIsHome });
+    return () => onStation(null);
+  }, [place.id, station?.id, closestIsHome]);
+
   const height = mapHeight - topSpace;
   // 0 is fully open, 1 is small and 2 is closed. The screen can then change size without the card having to move
   const [position] = useState(() => new Animated.Value(2));
