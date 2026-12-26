@@ -142,11 +142,11 @@ export default function MapScreen() {
     movedMap.current = false;
   }, []);
 
-  // The part of the map to show so these spots fit between the search bar and the card, no closer than "closest"
-  function viewOf(spots: LatLng[], closest = CLOSE_UP): Region {
+  // The part of the map to show so these spots fit between the search bar and the card, no closer than "closest".
+  // The card hasn't been measured the first time, so this is about how tall it is
+  function viewOf(spots: LatLng[], closest = CLOSE_UP, card = cardHeight || 260): Region {
     const top = (insets.top + 80) / screen.height;
-    // The card hasn't been measured the first time, so this is about how tall it is
-    const bottom = (cardHeight || 260) / screen.height;
+    const bottom = card / screen.height;
     const latitudes = spots.map((spot) => spot.latitude);
     const longitudes = spots.map((spot) => spot.longitude);
     const [south, north] = [Math.min(...latitudes), Math.max(...latitudes)];
@@ -252,6 +252,10 @@ export default function MapScreen() {
 
   function goHome() {
     if (homeView) map.current?.animateToRegion(homeView, 600);
+  }
+
+  function showAll() {
+    map.current?.animateToRegion(viewOf(shownPlaces, NORMAL_ZOOM, 0), 600);
   }
 
   async function goToMe() {
@@ -552,6 +556,14 @@ export default function MapScreen() {
         // Android already shrinks the app to fit the keyboard, so doing it here too would push the card up twice
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         pointerEvents="box-none">
+        {mode === 'normal' && !open && shownPlaces.length > 0 && (
+          <Tappable
+            style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
+            accessibilityLabel="Show all places"
+            onPress={showAll}>
+            <MaterialCommunityIcons name="fit-to-screen-outline" size={24} color={colours.accent} />
+          </Tappable>
+        )}
         {mode !== 'viewSaved' && (
           <Tappable
             style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
