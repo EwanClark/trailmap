@@ -22,18 +22,12 @@ export function usefulHours(periods: OpenPeriod[] = []) {
   return periods.every((period) => period.close) ? periods : [];
 }
 
-// The short answer, like "Open until 5pm"
+// The short answer, like "Open until 5pm". The full hours are further down the card
 export function describeHours(periods: OpenPeriod[], date = new Date()) {
   const now = inWeek({ day: date.getDay(), hour: date.getHours(), minute: date.getMinutes() });
 
   const current = periods.find(({ open, close }) => minutesUntil(inWeek(open), now) < minutesUntil(inWeek(open), inWeek(close!)));
-  if (current) return `Open until ${formatTime(current.close!)}`;
-
-  const wait = ({ open }: OpenPeriod) => minutesUntil(now, inWeek(open));
-  const next = periods.reduce((best, period) => (wait(period) < wait(best) ? period : best));
-  const daysAway = Math.floor((now % DAY + wait(next)) / DAY);
-  const day = daysAway === 0 ? '' : daysAway === 1 ? ' tomorrow' : ` ${DAYS[next.open.day].slice(0, 3)}`;
-  return `Closed · Opens ${formatTime(next.open)}${day}`;
+  return current ? `Open until ${formatTime(current.close!)}` : 'Closed';
 }
 
 // One day's hours, like "9am – 5pm"

@@ -5,19 +5,18 @@ import { LayoutAnimation, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../lib/store';
 import { RAIN } from '../lib/theme';
 import { Day, describeDrops, useWeather, Wind, windArrow } from '../lib/weather';
-import { SummaryLine } from './SummaryLine';
+import { SummaryItem, SummaryLine } from './SummaryLine';
 import { Tappable } from './Tappable';
 
 type Props = ReturnType<typeof useWeather>;
 
 // The short answer, for the small card
 export function WeatherSummary({ weather, failed }: Props) {
-  const waiting = failed ? 'Weather unavailable' : 'Checking the weather...';
   return (
-    <>
-      <SummaryLine icon="weather-windy" title={weather?.windiness} text={weather ? <> · <WindText {...weather} /></> : waiting} />
-      <SummaryLine icon="water-outline" title={weather?.ground} text={weather ? ` · ${weather.reason}` : ''} />
-    </>
+    <SummaryLine>
+      <SummaryItem icon="weather-windy" text={weather?.windiness ?? (failed ? 'Weather unavailable' : 'Checking the weather...')} />
+      {weather && <SummaryItem icon="water-outline" text={weather.ground} />}
+    </SummaryLine>
   );
 }
 
@@ -48,6 +47,12 @@ export function WeatherDays({ weather, failed, retry }: Props) {
       )}
       {weather && (
         <View style={[styles.box, { borderColor: colours.line }]}>
+          <Row name="Now" title={`${weather.ground} ground, ${weather.windiness.toLowerCase()}`}>
+            <Text style={{ color: colours.muted, fontSize: 14 }}>{weather.reason}</Text>
+            <Text style={{ color: colours.muted, fontSize: 14 }}>
+              <WindText {...weather} />
+            </Text>
+          </Row>
           <Row name="Last rain" title={weather.lastRain}>
             {weather.lastRainDrops > 0 && <Rain text={describeDrops(weather.lastRainDrops)} drops={weather.lastRainDrops} />}
           </Row>

@@ -8,7 +8,7 @@ import type { Route, Spot } from '../lib/google';
 import { useRide } from '../lib/ride';
 import { useStations } from '../lib/stations';
 import { Place, TravelMode, useApp } from '../lib/store';
-import { SummaryLine } from './SummaryLine';
+import { SummaryItem, SummaryLine } from './SummaryLine';
 import { Tappable } from './Tappable';
 
 const MODES = [
@@ -54,35 +54,34 @@ export function useTravel(place: Place) {
 
 type Travel = ReturnType<typeof useTravel>;
 
-// The short answers, for the small card
+// The short answers, for the small card. Without a home there's nothing to say about the drive or ride
 export function TravelSummary({ modes, showRide, train, drive, ride }: Travel) {
+  const showTrain = modes.includes('train') && !train.closestIsHome;
+  const hasRide = showRide && !!ride.from;
+  const hasDrive = modes.includes('drive') && !!drive.from;
+  if (!showTrain && !hasRide && !hasDrive) return null;
+  // All three only fit without the words, and the icons say the same
+  const short = showTrain && hasRide && hasDrive;
+
   return (
-    <>
-      {modes.includes('train') && !train.closestIsHome && <TrainSummary {...train} />}
-      {showRide && <RouteSummary icon="bike" name="ride" {...ride} />}
-      {modes.includes('drive') && <RouteSummary icon="car" name="drive" {...drive} />}
-    </>
+    <SummaryLine>
+      {showTrain && <SummaryItem icon="train" text={describeTrain(train)} />}
+      {hasRide && <SummaryItem icon="bike" text={describeRoute('ride', ride, short)} />}
+      {hasDrive && <SummaryItem icon="car" text={describeRoute('drive', drive, short)} />}
+    </SummaryLine>
   );
 }
 
-function TrainSummary({ stations, failed }: Travel['train']) {
-  if (stations?.length) {
-    const [closest] = stations;
-    const text = closest.ride ? `${formatMinutes(closest.ride.minutes)} ride from station` : 'ride time unavailable';
-    return <SummaryLine icon="train" title={closest.name} text={` · ${text}`} />;
-  }
-  const text = failed ? 'Station unavailable' : stations ? 'No station nearby' : 'Finding the closest station...';
-  return <SummaryLine icon="train" text={text} />;
+function describeTrain({ stations, failed }: Travel['train']) {
+  if (stations?.length) return stations[0].ride ? `${formatMinutes(stations[0].ride.minutes)} ride` : stations[0].name;
+  if (failed) return 'Unavailable';
+  return stations ? 'No station' : 'Checking...';
 }
 
-// Without a home there's nothing to say
-function RouteSummary({ icon, name, route, failed, from }: Travel['drive'] & { icon: 'bike' | 'car'; name: string }) {
-  if (!from) return null;
-  if (route) {
-    return <SummaryLine icon={icon} title={`${formatMinutes(route.minutes)} ${name}`} text={` · ${formatMiles(route.miles)} from ${from}`} />;
-  }
-  const text = failed ? `${name === 'ride' ? 'Ride' : 'Drive'} time unavailable` : route === null ? `No ${name} found` : `Checking the ${name}...`;
-  return <SummaryLine icon={icon} text={text} />;
+function describeRoute(name: string, { route, failed }: Travel['drive'], short: boolean) {
+  if (route) return short ? formatMinutes(route.minutes) : `${formatMinutes(route.minutes)} ${name}`;
+  if (failed) return 'Unavailable';
+  return route === null ? `No ${name}` : 'Checking...';
 }
 
 export function GettingThere({ place, modes, showRide, train, drive, ride }: Travel & { place: Place }) {
