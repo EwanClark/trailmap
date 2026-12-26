@@ -5,6 +5,8 @@ export type Wind = { wind: number; gusts: number; windFrom: number };
 
 export type Day = Wind & {
   name: string;
+  // Such as "26 Dec"
+  date: string;
   ground: string;
   windiness: string;
   high: number;
@@ -18,7 +20,7 @@ export type Weather = Wind & {
   // Why the ground is like that and any rain now or later today, such as "4 mm in 3 days, rain from 4pm"
   reason: string;
   windiness: string;
-  // When it last rained and stopped
+  // When it last rained, or since when if it's raining now
   lastRain: string;
   lastRainDrops: number;
   // Today and the next few
@@ -78,8 +80,20 @@ function formatRain(mm: number) {
   return mm > 0 && mm < 10 ? String(Number(mm.toFixed(1))) : String(Math.round(mm));
 }
 
-export function compass(degrees: number) {
-  return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(degrees / 45) % 8];
+const ARROWS = [
+  'arrow-down',
+  'arrow-bottom-left',
+  'arrow-left',
+  'arrow-top-left',
+  'arrow-up',
+  'arrow-top-right',
+  'arrow-right',
+  'arrow-bottom-right',
+] as const;
+
+// Points the way the wind is blowing, so wind from the north points down
+export function windArrow(windFrom: number) {
+  return ARROWS[Math.round(windFrom / 45) % 8];
 }
 
 // The first and last rainy hour, as places in the list of hours
@@ -153,12 +167,22 @@ export function readWeather({ current, hourly, daily }: any): Weather {
   }
 
   function describeLastRain() {
-    // If it's raining, this is the rain before. If it's a dry spell in the middle of some, it's what has fallen so far
-    const finished =
-      rainNow > 0
-        ? showers.filter((shower) => times[shower.last] <= now)
-        : findShowers(rain.slice(0, hoursSoFar)).filter(isRecent);
-    const last = finished.pop();
+    if (rainNow > 0) {
+      const shower = showers.find(({ first, last }) => first <= hoursSoFar && last >= hoursSoFar - 1);
+      const lastRainDrops = countDrops(rainNow);
+      if (!shower) return { lastRain: 'Raining now', lastRainDrops };
+      // Only says the day if it isn't today
+      const describeTime = (day: string, hour: number) =>
+        `${day === dateOf(now) ? '' : `${dayName(day).replace(/^(Yesterday|Tomorrow|A week)/, (word) => word.toLowerCase())} `}${formatHour(hour)}`;
+      const start = startOf(shower.first);
+      const from = describeTime(dateOf(start), hourOf(start));
+      const to = describeTime(dateOf(startOf(shower.last)), hourOf(times[shower.last]));
+      // It can carry on after the forecast said it would stop
+      const until = times[shower.last] > now ? ` until ${to}` : '';
+      return { lastRain: `Raining now, since ${from}${until}`, lastRainDrops };
+    }
+    // In a dry spell in the middle of some rain, this is what has fallen so far
+    const last = findShowers(rain.slice(0, hoursSoFar)).filter(isRecent).pop();
     if (last) {
       const startDate = dateOf(startOf(last.first));
       const endDate = dateOf(startOf(last.last));
@@ -170,7 +194,6 @@ export function readWeather({ current, hourly, daily }: any): Weather {
       return { lastRain: when, lastRainDrops: countDrops(Math.max(...rain.slice(last.first, last.last + 1))) };
     }
     const drizzled = rain.slice(times.indexOf(`${firstDay}T00:00`), hoursSoFar).reduce(add, 0) >= 0.2;
-    if (rainNow > 0) return { lastRain: `None in ${PAST_DAYS} days before this`, lastRainDrops: 0 };
     return { lastRain: drizzled ? `Only drizzle in ${PAST_DAYS} days` : `None in ${PAST_DAYS} days`, lastRainDrops: 0 };
   }
 
@@ -220,6 +243,7 @@ export function readWeather({ current, hourly, daily }: any): Weather {
 
     return {
       name: dayName(date),
+      date: new Date(`${date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
       // The wettest it gets, but today is just how it is now
       ground: isToday ? ground : describeGround(Math.max(...hours.map((hour) => water[hour]))),
       windiness: describeWind(strongest.gusts),

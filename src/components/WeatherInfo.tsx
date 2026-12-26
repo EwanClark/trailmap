@@ -4,7 +4,7 @@ import { LayoutAnimation, StyleSheet, Text, View } from 'react-native';
 
 import { useApp } from '../lib/store';
 import { RAIN } from '../lib/theme';
-import { compass, Day, describeDrops, useWeather, Wind } from '../lib/weather';
+import { Day, describeDrops, useWeather, Wind, windArrow } from '../lib/weather';
 import { SummaryLine } from './SummaryLine';
 import { Tappable } from './Tappable';
 
@@ -15,14 +15,18 @@ export function WeatherSummary({ weather, failed }: Props) {
   const waiting = failed ? 'Weather unavailable' : 'Checking the weather...';
   return (
     <>
-      <SummaryLine icon="weather-windy" title={weather?.windiness} text={weather ? ` · ${describeWind(weather)}` : waiting} />
+      <SummaryLine icon="weather-windy" title={weather?.windiness} text={weather ? <> · <WindText {...weather} /></> : waiting} />
       <SummaryLine icon="water-outline" title={weather?.ground} text={weather ? ` · ${weather.reason}` : ''} />
     </>
   );
 }
 
-function describeWind({ wind, windFrom, gusts }: Wind) {
-  return `${Math.round(wind)} mph ${compass(windFrom)}, gusts ${Math.round(gusts)} mph`;
+function WindText({ wind, windFrom, gusts }: Wind) {
+  return (
+    <>
+      {Math.round(wind)} mph <MaterialCommunityIcons name={windArrow(windFrom)} size={15} />, gusts {Math.round(gusts)} mph
+    </>
+  );
 }
 
 // When it last rained and what the next few days will be like, for the open card
@@ -76,12 +80,15 @@ function DayRow({ day }: { day: Day }) {
   return (
     <Row
       name={day.name}
+      date={day.date}
       temperature={`${Math.round(day.high)}° / ${Math.round(day.low)}°`}
       title={`${day.ground} ground, ${day.windiness.toLowerCase()}`}>
       {day.rain.map((shower) => (
         <Rain key={shower.text} {...shower} />
       ))}
-      <Text style={{ color: colours.muted, fontSize: 14 }}>{describeWind(day)}</Text>
+      <Text style={{ color: colours.muted, fontSize: 14 }}>
+        <WindText {...day} />
+      </Text>
     </Row>
   );
 }
@@ -99,12 +106,15 @@ function Rain({ text, drops }: { text: string; drops: number }) {
   );
 }
 
-function Row({ name, title, temperature, children }: { name: string; title: string; temperature?: string; children: ReactNode }) {
+type RowProps = { name: string; date?: string; temperature?: string; title: string; children: ReactNode };
+
+function Row({ name, date, temperature, title, children }: RowProps) {
   const { colours } = useApp();
   return (
     <View style={[styles.row, { borderColor: colours.line }]}>
       <View style={styles.name}>
         <Text style={{ color: colours.text, fontSize: 15 }}>{name}</Text>
+        {date && <Text style={{ color: colours.muted, fontSize: 14 }}>{date}</Text>}
         {temperature && <Text style={{ color: colours.muted, fontSize: 14 }}>{temperature}</Text>}
       </View>
       <View style={styles.conditions}>

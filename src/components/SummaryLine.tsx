@@ -1,9 +1,10 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useApp } from '../lib/store';
 
-type Props = { icon: 'water-outline' | 'weather-windy' | 'car'; title?: string; text: string };
+type Props = { icon: 'water-outline' | 'weather-windy' | 'car'; title?: string; text: ReactNode };
 
 // One line on the small card. It's always the same height, so the card doesn't change size when the answer arrives
 export function SummaryLine({ icon, title, text }: Props) {

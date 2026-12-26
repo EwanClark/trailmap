@@ -51,7 +51,7 @@ Tap a pin and a card slides up. The map stays visible behind it. It's one card: 
 **Small card, the quick look:**
 
 > **Bull Track** · Bike park · ★ 4
-> Windy · 16 mph SW, gusts 33 mph
+> Windy · 16 mph ↗, gusts 33 mph
 > Mostly dry · 4 mm in 3 days
 > Train 1h 12m + 14 min ride · Drive 48 min
 
@@ -105,7 +105,7 @@ The map and the Places tab share the same filters. They're cleared when the app 
 - The last 7 days in the same way, on tap, above today so it runs in order
 - One plain verdict: **Dry**, **Mostly dry**, **Damp**, **Wet** or **Very wet**
 - Always shows the reason, such as "4 mm in 3 days", and says if it's raining now or will later today
-- The wind right now: speed, direction and gusts
+- The wind right now: speed, gusts and an arrow pointing the way it's blowing
 
 ### Getting there
 
