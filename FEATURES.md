@@ -34,7 +34,7 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 ### 1. Map
 - Full-size Google map showing your places as pins
 - Search bar at the top, with the filters in it
-- Add button and current location button
+- Add button and current location button, which you can turn off
 - Pins are coloured dots that get slightly smaller as you zoom out, with names that fade in when you're close
 - Places on top of each other join into one pin with a number; tap it to zoom in and split them up
 - Home always shows, then your station. A small number on the pin says how many others are under it
@@ -44,7 +44,7 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 - Tapping a place zooms in on it, however far out you are
 - If you'd get the train there, its station shows with a dotted line between them, and the map centres on the middle of that line so both fit
 - A go home button, which you can turn off
-- A show all button that fits every place on the screen, or just the filtered ones
+- A show all button that fits every place on the screen, or just the filtered ones. You can turn it off
 - Arrows at the edge point to places off screen, sharing one when they're in the same direction. You can turn these off too
 - Google's own light or dark map, to match the app
 

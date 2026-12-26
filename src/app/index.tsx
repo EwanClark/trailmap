@@ -556,7 +556,7 @@ export default function MapScreen() {
         // Android already shrinks the app to fit the keyboard, so doing it here too would push the card up twice
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         pointerEvents="box-none">
-        {mode === 'normal' && !open && shownPlaces.length > 0 && (
+        {mode === 'normal' && settings.showAllButton && !open && shownPlaces.length > 0 && (
           <Tappable
             style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
             accessibilityLabel="Show all places"
@@ -564,7 +564,7 @@ export default function MapScreen() {
             <MaterialCommunityIcons name="fit-to-screen-outline" size={24} color={colours.accent} />
           </Tappable>
         )}
-        {mode !== 'viewSaved' && (
+        {mode !== 'viewSaved' && settings.showLocationButton && (
           <Tappable
             style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
             accessibilityLabel="Current location"
@@ -586,7 +586,7 @@ export default function MapScreen() {
           </Tappable>
         )}
 
-        {mode === 'normal' && !open && (
+        {mode === 'normal' && settings.showAddButton && !open && (
           <Tappable
             style={[styles.roundButton, { backgroundColor: colours.accent, borderColor: colours.accent }]}
             accessibilityLabel="Drop a pin"

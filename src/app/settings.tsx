@@ -42,7 +42,14 @@ export default function SettingsScreen() {
       <MapOpensOn />
 
       <Section title="On the map">
+        <Toggle label="Show all button" value={settings.showAllButton} onChange={(showAllButton) => changeSettings({ showAllButton })} />
+        <Toggle
+          label="Current location button"
+          value={settings.showLocationButton}
+          onChange={(showLocationButton) => changeSettings({ showLocationButton })}
+        />
         <Toggle label="Home button" value={settings.showHomeButton} onChange={(showHomeButton) => changeSettings({ showHomeButton })} />
+        <Toggle label="Add place button" value={settings.showAddButton} onChange={(showAddButton) => changeSettings({ showAddButton })} />
         <Toggle label="Arrows to off-screen places" value={settings.showArrows} onChange={(showArrows) => changeSettings({ showArrows })} />
       </Section>
 

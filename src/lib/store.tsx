@@ -41,7 +41,10 @@ export type Settings = {
   customView: Region | null;
   // 1 is normal, 2 is twice as close
   zoomFactor: number;
+  showAllButton: boolean;
+  showLocationButton: boolean;
   showHomeButton: boolean;
+  showAddButton: boolean;
   showArrows: boolean;
   // Mine is the order you've dragged them into
   sortBy: 'mine' | 'home' | 'rating' | 'name';
@@ -66,7 +69,10 @@ const DEFAULT_SETTINGS: Settings = {
   openOn: 'home',
   customView: null,
   zoomFactor: 1,
+  showAllButton: true,
+  showLocationButton: true,
   showHomeButton: true,
+  showAddButton: true,
   showArrows: true,
   sortBy: 'mine',
 };
