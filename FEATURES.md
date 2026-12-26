@@ -112,10 +112,10 @@ Swipe the filters up to close them. The map and the Places tab share the same fi
 - One star rating. Tap a star, or slide across them
 
 ### Weather and conditions
-- When it last rained
+- What it's like now, and when it last rained
 - Rain is shown as drops: 1 is light, 2 is moderate, 3 is heavy and 5 is a downpour
 - Today and the next 3 days: the ground, wind, temperature and when any rain starts and stops
-- The last 7 days in the same way, on tap, above today so it runs in order
+- The last 7 days in the same way, on tap, above now so it runs in order
 - One plain verdict: **Dry**, **Mostly dry**, **Damp**, **Wet** or **Very wet**
 - Always shows the reason, such as "4 mm in 3 days", and says if it's raining now or will later today
 - The wind right now: speed, gusts and an arrow pointing the way it's blowing

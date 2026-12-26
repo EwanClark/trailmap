@@ -4,7 +4,7 @@ import { LayoutAnimation, StyleSheet, Text, View } from 'react-native';
 
 import { useApp } from '../lib/store';
 import { RAIN } from '../lib/theme';
-import { Day, describeDrops, useWeather, Wind, windArrow } from '../lib/weather';
+import { Day, useWeather, Wind, windArrow } from '../lib/weather';
 import { SummaryItem, SummaryLine } from './SummaryLine';
 import { Tappable } from './Tappable';
 
@@ -47,15 +47,6 @@ export function WeatherDays({ weather, failed, retry }: Props) {
       )}
       {weather && (
         <View style={[styles.box, { borderColor: colours.line }]}>
-          <Row name="Now" title={`${weather.ground} ground, ${weather.windiness.toLowerCase()}`}>
-            <Text style={{ color: colours.muted, fontSize: 14 }}>{weather.reason}</Text>
-            <Text style={{ color: colours.muted, fontSize: 14 }}>
-              <WindText {...weather} />
-            </Text>
-          </Row>
-          <Row name="Last rain" title={weather.lastRain}>
-            {weather.lastRainDrops > 0 && <Rain text={describeDrops(weather.lastRainDrops)} drops={weather.lastRainDrops} />}
-          </Row>
           <Tappable
             style={[styles.row, styles.previous, { borderColor: colours.line }]}
             onPress={() => {
@@ -66,6 +57,13 @@ export function WeatherDays({ weather, failed, retry }: Props) {
             <MaterialCommunityIcons name={showPrevious ? 'chevron-up' : 'chevron-down'} size={22} color={colours.accent} />
           </Tappable>
           {showPrevious && weather.previousDays.map((day) => <DayRow key={day.name} day={day} />)}
+          <Row name="Now" title={`${weather.ground} ground, ${weather.windiness.toLowerCase()}`}>
+            <Text style={{ color: colours.muted, fontSize: 14 }}>{weather.reason}</Text>
+            {weather.lastRain !== '' && <Rain text={weather.lastRain} drops={weather.lastRainDrops} />}
+            <Text style={{ color: colours.muted, fontSize: 14 }}>
+              <WindText {...weather} />
+            </Text>
+          </Row>
           {weather.days.map((day) => (
             <DayRow key={day.name} day={day} />
           ))}

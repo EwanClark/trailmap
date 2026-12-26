@@ -20,12 +20,12 @@ export type Weather = Wind & {
   // Why the ground is like that and any rain now or later today, such as "4 mm in 3 days, rain from 4pm"
   reason: string;
   windiness: string;
-  // When it last rained, or since when if it's raining now
+  // When it last rained, or since when if it's raining now. Empty if it hasn't
   lastRain: string;
   lastRainDrops: number;
   // Today and the next few
   days: Day[];
-  // Oldest first, so it runs down into today
+  // Oldest first, so it runs down into now
   previousDays: Day[];
 };
 
@@ -158,12 +158,10 @@ export function readWeather({ current, hourly, daily }: any): Weather {
   function dayName(date: string) {
     const daysFromToday = daily.time.indexOf(date) - DAYS_BACK;
     if (daysFromToday === 0) return 'Today';
-    if (daysFromToday === 1) return 'Tomorrow';
-    if (daysFromToday === -1) return 'Yesterday';
-    // It would have the same name as today
-    if (daysFromToday === -7) return 'A week ago';
     // Midday, so it's the same day in any time zone
-    return new Date(`${date}T12:00`).toLocaleDateString('en-GB', { weekday: 'long' });
+    const weekday = new Date(`${date}T12:00`).toLocaleDateString('en-GB', { weekday: 'long' });
+    // A week ago has the same name as today
+    return daysFromToday === -7 ? `Last ${weekday}` : weekday;
   }
 
   function describeLastRain() {
@@ -173,7 +171,7 @@ export function readWeather({ current, hourly, daily }: any): Weather {
       if (!shower) return { lastRain: 'Raining now', lastRainDrops };
       // Only says the day if it isn't today
       const describeTime = (day: string, hour: number) =>
-        `${day === dateOf(now) ? '' : `${dayName(day).replace(/^(Yesterday|Tomorrow|A week)/, (word) => word.toLowerCase())} `}${formatHour(hour)}`;
+        `${day === dateOf(now) ? '' : `${dayName(day).replace(/^Last/, (word) => word.toLowerCase())} `}${formatHour(hour)}`;
       const start = startOf(shower.first);
       const from = describeTime(dateOf(start), hourOf(start));
       const to = describeTime(dateOf(startOf(shower.last)), hourOf(times[shower.last]));
@@ -188,13 +186,14 @@ export function readWeather({ current, hourly, daily }: any): Weather {
       const endDate = dateOf(startOf(last.last));
       const from = formatHour(hourOf(startOf(last.first)));
       const to = formatHour(hourOf(times[last.last]));
-      const endDay = dayName(endDate).replace(/^(Today|Yesterday|A week)/, (word) => word.toLowerCase());
-      let when = `${dayName(startDate)} ${from} to ${endDay} ${to}`;
-      if (startDate === endDate) when = `${dayName(startDate)}, ${from === to ? 'all day' : `${from} to ${to}`}`;
-      return { lastRain: when, lastRainDrops: countDrops(Math.max(...rain.slice(last.first, last.last + 1))) };
+      const endDay = dayName(endDate).replace(/^(Today|Last)/, (word) => word.toLowerCase());
+      const startDay = dayName(startDate).replace(/^(Today|Last)/, (word) => word.toLowerCase());
+      let when = `${startDay} ${from} to ${endDay} ${to}`;
+      if (startDate === endDate) when = `${startDay}, ${from === to ? 'all day' : `${from} to ${to}`}`;
+      return { lastRain: `Last rain: ${when}`, lastRainDrops: countDrops(Math.max(...rain.slice(last.first, last.last + 1))) };
     }
     const drizzled = rain.slice(times.indexOf(`${firstDay}T00:00`), hoursSoFar).reduce(add, 0) >= 0.2;
-    return { lastRain: drizzled ? `Only drizzle in ${PAST_DAYS} days` : `None in ${PAST_DAYS} days`, lastRainDrops: 0 };
+    return { lastRain: drizzled ? `Only drizzle in ${PAST_DAYS} days` : '', lastRainDrops: 0 };
   }
 
   function rainOnDay(date: string) {
