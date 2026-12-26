@@ -39,6 +39,8 @@ export type Settings = {
   showArrows: boolean;
   // Urban feature and Uplift came later, so they're added once to phones that already had the app
   hasNewTags: boolean;
+  // Mine is the order you've dragged them into
+  sortBy: 'mine' | 'home' | 'rating' | 'name';
 };
 
 // A place needs any one of the types, and at least the rating. Empty or 0 means it doesn't matter
@@ -62,6 +64,7 @@ const DEFAULT_SETTINGS: Settings = {
   showHomeButton: true,
   showArrows: true,
   hasNewTags: true,
+  sortBy: 'mine',
 };
 
 // Always there, so a place can always have a type. This grey shows up in both dark and light

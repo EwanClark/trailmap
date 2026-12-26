@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { ReactNode, useState } from 'react';
 import { LayoutAnimation, Linking, StyleSheet, Text, View } from 'react-native';
 
-import { formatMiles, formatMinutes, useDrive } from '../lib/drive';
+import { formatMiles, formatMinutes, milesBetween, useDrive } from '../lib/drive';
 import type { Route, Spot } from '../lib/google';
 import { useRide } from '../lib/ride';
 import { useStations } from '../lib/stations';
@@ -25,13 +25,6 @@ const LONGEST_STATION_RIDE = 45;
 const LONGEST_TRAIN_DRIVE = 120;
 
 const grow = () => LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity'));
-
-// Straight across the map, so there's nothing to look up. A degree is about 69 miles, and less sideways the further north you are
-function milesBetween(a: Spot, b: Spot) {
-  const up = a.latitude - b.latitude;
-  const across = (a.longitude - b.longitude) * Math.cos((a.latitude * Math.PI) / 180);
-  return Math.hypot(up, across) * 69;
-}
 
 function guessModes(home: Spot | null | undefined, place: Place): TravelMode[] {
   return home && milesBetween(home, place) < RIDE_MILES ? ['ride'] : ['train', 'drive'];

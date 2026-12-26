@@ -1,18 +1,20 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { LayoutAnimation, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choices } from '../components/Choices';
 import { ColourPicker } from '../components/ColourPicker';
 import { confirmDelete, confirmRemoveHome, showDialog } from '../components/Dialog';
+import { DragList, Page } from '../components/DragList';
 import { FilterButton, Filters } from '../components/Filters';
 import { NameInput } from '../components/NameInput';
 import { Tappable } from '../components/Tappable';
+import { milesBetween } from '../lib/drive';
 import type { FoundPlace } from '../lib/google';
 import { HOME, STATION } from '../lib/groups';
-import { OTHER, PlaceType, useApp } from '../lib/store';
+import { OTHER, Place, PlaceType, useApp } from '../lib/store';
 import { STAR } from '../lib/theme';
 
 export default function PlacesScreen() {
@@ -20,10 +22,18 @@ export default function PlacesScreen() {
   const insets = useSafeAreaInsets();
   const [showing, setShowing] = useState<'places' | 'types'>('places');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const page = useRef<Page>({ view: null, scrolled: 0, height: 0, contentHeight: 0 });
   const canFilter = showing === 'places' && places.length > 0;
 
   return (
     <ScrollView
+      ref={(view) => {
+        page.current.view = view;
+      }}
+      scrollEventThrottle={16}
+      onScroll={({ nativeEvent }) => (page.current.scrolled = nativeEvent.contentOffset.y)}
+      onLayout={({ nativeEvent }) => (page.current.height = nativeEvent.layout.height)}
+      onContentSizeChange={(_, height) => (page.current.contentHeight = height)}
       contentContainerStyle={[styles.screen, { paddingTop: insets.top + 16 }]}
       keyboardShouldPersistTaps="handled">
       <View style={styles.titleRow}>
@@ -40,22 +50,73 @@ export default function PlacesScreen() {
       />
       {canFilter && filtersOpen && (
         <View style={[styles.filters, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+          <SortPicker />
           <Filters onClose={() => setFiltersOpen(false)} />
         </View>
       )}
-      {showing === 'places' ? <PlaceList /> : <TypeList />}
+      {showing === 'places' ? <PlaceList page={page} /> : <TypeList />}
     </ScrollView>
   );
 }
 
-function PlaceList() {
-  const { places, shownPlaces, filtering, clearFilter, deletePlace, types, typeColour, settings, changeSettings, colours } = useApp();
+function SortPicker() {
+  const { settings, changeSettings, colours } = useApp();
+  const hasHome = !!(settings.homeAddress ?? settings.homeStation);
+  return (
+    <View style={styles.sort}>
+      <Text style={[styles.sortLabel, { color: colours.text }]}>Sort by</Text>
+      <Choices
+        options={[
+          { value: 'mine', label: 'My order' },
+          ...(hasHome ? [{ value: 'home', label: 'Nearest home' } as const] : []),
+          { value: 'rating', label: 'Rating' },
+          { value: 'name', label: 'Name' },
+        ]}
+        value={settings.sortBy}
+        onChange={(sortBy) => changeSettings({ sortBy })}
+      />
+    </View>
+  );
+}
+
+function PlaceList({ page }: { page: RefObject<Page> }) {
+  const { places, setPlaces, shownPlaces, filtering, clearFilter, deletePlace, types, typeColour, settings, changeSettings, colours } = useApp();
   const { homeAddress, homeStation } = settings;
   const router = useRouter();
+  const home = homeAddress ?? homeStation;
+  // Without a home there's nothing to be near
+  const sortBy = settings.sortBy === 'home' && !home ? 'mine' : settings.sortBy;
+
+  const sorted = [...shownPlaces];
+  if (sortBy === 'home' && home) sorted.sort((a, b) => milesBetween(home, a) - milesBetween(home, b));
+  if (sortBy === 'rating') sorted.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+  if (sortBy === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name));
 
   // The time makes it a new request each time, so the same place can be opened twice
   function openOnMap(id: string) {
     router.navigate({ pathname: '/', params: { place: id, at: String(Date.now()) } });
+  }
+
+  function renderPlace(place: Place) {
+    return (
+      <>
+        <Tappable style={styles.place} onPress={() => openOnMap(place.id)}>
+          <View style={[styles.dot, { backgroundColor: typeColour(place.typeIds) }]} />
+          <View style={styles.grow}>
+            <Text style={[styles.name, { color: colours.text }]}>{place.name}</Text>
+            <Text style={{ color: colours.muted }}>
+              {types.filter((type) => place.typeIds.includes(type.id)).map((type) => type.name).join(', ')}
+            </Text>
+          </View>
+          {!!place.rating && (
+            <Text style={{ color: colours.muted }}>
+              <Text style={{ color: STAR }}>★</Text> {place.rating}
+            </Text>
+          )}
+        </Tappable>
+        <DeleteButton label={`Delete ${place.name}`} onPress={() => confirmDelete(place, () => deletePlace(place))} />
+      </>
+    );
   }
 
   // Home and the station aren't rated or ridden, so they're left out while filtering
@@ -90,25 +151,18 @@ function PlaceList() {
           </Tappable>
         </View>
       )}
-      {shownPlaces.map((place) => (
-        <View key={place.id} style={[styles.row, { borderBottomColor: colours.line }]}>
-          <Tappable style={styles.place} onPress={() => openOnMap(place.id)}>
-            <View style={[styles.dot, { backgroundColor: typeColour(place.typeIds) }]} />
-            <View style={styles.grow}>
-              <Text style={[styles.name, { color: colours.text }]}>{place.name}</Text>
-              <Text style={{ color: colours.muted }}>
-                {types.filter((type) => place.typeIds.includes(type.id)).map((type) => type.name).join(', ')}
-              </Text>
-            </View>
-            {!!place.rating && (
-              <Text style={{ color: colours.muted }}>
-                <Text style={{ color: STAR }}>★</Text> {place.rating}
-              </Text>
-            )}
-          </Tappable>
-          <DeleteButton label={`Delete ${place.name}`} onPress={() => confirmDelete(place, () => deletePlace(place))} />
+      {/* Dragging while some are hidden would put them somewhere you can't see */}
+      {sortBy === 'mine' && !filtering ? (
+        <View style={styles.dragList}>
+          <DragList items={places} page={page} renderItem={renderPlace} onReorder={setPlaces} />
         </View>
-      ))}
+      ) : (
+        sorted.map((place) => (
+          <View key={place.id} style={[styles.row, { borderBottomColor: colours.line }]}>
+            {renderPlace(place)}
+          </View>
+        ))
+      )}
     </>
   );
 }
@@ -251,6 +305,10 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 4 },
   filters: { borderRadius: 20, borderWidth: 1 },
   noMatches: { alignItems: 'center', gap: 12, paddingVertical: 24 },
+  sort: { gap: 10, padding: 16, paddingBottom: 0 },
+  sortLabel: { fontSize: 15 },
+  // Each row has its own space above it here, so they can slide past each other
+  dragList: { marginTop: -14 },
   title: { fontSize: 28, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 14, borderBottomWidth: 1 },
   place: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 },

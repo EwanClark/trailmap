@@ -1,4 +1,4 @@
-import { getRoute } from './google';
+import { getRoute, Spot } from './google';
 import { useLookup } from './lookup';
 import { Place, useApp } from './store';
 
@@ -22,4 +22,11 @@ export function formatMinutes(minutes: number) {
 export function formatMiles(miles: number) {
   const text = miles < 10 ? String(Number(miles.toFixed(1))) : String(Math.round(miles));
   return `${text} ${text === '1' ? 'mile' : 'miles'}`;
+}
+
+// Straight across the map, so there's nothing to look up. A degree is about 69 miles, and less sideways the further north you are
+export function milesBetween(a: Spot, b: Spot) {
+  const up = a.latitude - b.latitude;
+  const across = (a.longitude - b.longitude) * Math.cos((a.latitude * Math.PI) / 180);
+  return Math.hypot(up, across) * 69;
 }
