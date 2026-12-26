@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { showDialog } from '../components/Dialog';
 import { ArrowTarget, EdgeArrows } from '../components/EdgeArrows';
-import { FilterButton, Filters } from '../components/Filters';
+import { FilterButton, Filters, SwipeAway } from '../components/Filters';
 import { NameInput } from '../components/NameInput';
 import { Dot, GroupPin, HomePin, PlacePin } from '../components/Pins';
 import { PlaceSearch } from '../components/PlaceSearch';
@@ -523,7 +523,11 @@ export default function MapScreen() {
                 />
               )
             }>
-            {filtersOpen && <Filters onClose={() => setFiltersOpen(false)} />}
+            {filtersOpen && (
+              <SwipeAway onClose={() => setFiltersOpen(false)}>
+                <Filters onClose={() => setFiltersOpen(false)} />
+              </SwipeAway>
+            )}
           </PlaceSearch>
         </View>
       )}

@@ -1,7 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from 'expo-router';
-import { startTransition, useCallback, useOptimistic } from 'react';
-import { BackHandler, LayoutAnimation, StyleSheet, Text, View } from 'react-native';
+import { ReactNode, startTransition, useCallback, useOptimistic, useRef, useState } from 'react';
+import { Animated, BackHandler, LayoutAnimation, StyleSheet, Text, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
 import { useApp } from '../lib/store';
 import { Choices } from './Choices';
@@ -24,6 +25,40 @@ export function FilterButton({ onPress }: { onPress: () => void }) {
       <MaterialCommunityIcons name="tune-variant" size={22} color={filtering ? colours.accent : colours.muted} />
       {filtering && <View style={[styles.dot, { backgroundColor: colours.accent, borderColor: colours.surface }]} />}
     </Tappable>
+  );
+}
+
+// Lets you swipe what's inside up and away
+export function SwipeAway({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  const height = useRef(0);
+  // How far it's been moved. The box shrinks with it, because it's a margin
+  const [moved] = useState(() => new Animated.Value(0));
+
+  const slideTo = (toValue: number) => Animated.timing(moved, { toValue, duration: 150, useNativeDriver: false });
+
+  const swipe = usePanGesture({
+    // Less than it takes to start scrolling, so in Places this gets your finger before the page does
+    activeOffsetY: -6,
+    failOffsetY: 8,
+    failOffsetX: [-15, 15],
+    disableReanimated: true,
+    onUpdate: ({ translationY }) => moved.setValue(Math.max(-height.current, Math.min(0, translationY))),
+    onDeactivate: ({ translationY, velocityY, canceled }) => {
+      // Where it would end up if it kept sliding for a moment
+      const heading = translationY + velocityY * 0.15;
+      if (!canceled && heading < -height.current / 3) slideTo(-height.current).start(onClose);
+      else slideTo(0).start();
+    },
+  });
+
+  return (
+    <GestureDetector gesture={swipe}>
+      <View style={styles.swipeAway} collapsable={false}>
+        <Animated.View style={{ marginTop: moved }} onLayout={({ nativeEvent }) => (height.current = nativeEvent.layout.height)}>
+          {children}
+        </Animated.View>
+      </View>
+    </GestureDetector>
   );
 }
 
@@ -80,12 +115,15 @@ export function Filters({ onClose }: { onClose: () => void }) {
           <Text style={{ color: filtering ? colours.accent : colours.muted, fontWeight: '600' }}>Clear</Text>
         </Tappable>
       </View>
+      <View style={[styles.handle, { backgroundColor: colours.muted }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   dot: { position: 'absolute', top: -3, right: -3, width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
+  swipeAway: { overflow: 'hidden' },
+  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginBottom: -6, opacity: 0.5 },
   filters: { gap: 14, padding: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },

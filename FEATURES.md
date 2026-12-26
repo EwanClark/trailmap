@@ -84,7 +84,7 @@ Only a name and a tag are needed, and you can add a new tag right there. Notes, 
 - Ridden or not ridden
 - Minimum rating
 
-The map and the Places tab share the same filters. They're cleared when the app is closed.
+Swipe the filters up to close them. The map and the Places tab share the same filters. They're cleared when the app is closed.
 
 ### 5. Places
 - Your home and home station at the top, if you've set them. Tap one to see it on the map

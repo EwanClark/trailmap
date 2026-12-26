@@ -8,7 +8,7 @@ import { Choices } from '../components/Choices';
 import { ColourPicker } from '../components/ColourPicker';
 import { confirmDelete, confirmRemoveHome, showDialog } from '../components/Dialog';
 import { DragList, Page } from '../components/DragList';
-import { FilterButton, Filters } from '../components/Filters';
+import { FilterButton, Filters, SwipeAway } from '../components/Filters';
 import { NameInput } from '../components/NameInput';
 import { Tappable } from '../components/Tappable';
 import { milesBetween } from '../lib/drive';
@@ -49,9 +49,13 @@ export default function PlacesScreen() {
         onChange={setShowing}
       />
       {canFilter && filtersOpen && (
-        <View style={[styles.filters, { backgroundColor: colours.surface, borderColor: colours.line }]}>
-          <SortPicker />
-          <Filters onClose={() => setFiltersOpen(false)} />
+        <View style={styles.filtersArea}>
+          <SwipeAway onClose={() => setFiltersOpen(false)}>
+            <View style={[styles.filters, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+              <SortPicker />
+              <Filters onClose={() => setFiltersOpen(false)} />
+            </View>
+          </SwipeAway>
         </View>
       )}
       {showing === 'places' ? <PlaceList page={page} /> : <TypeList />}
@@ -303,7 +307,9 @@ function DeleteButton({ label, onPress }: { label: string; onPress: () => void }
 const styles = StyleSheet.create({
   screen: { padding: 16, paddingBottom: 40, gap: 14 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 4 },
-  filters: { borderRadius: 20, borderWidth: 1 },
+  // The space above the filters slides away with them, so nothing jumps at the end
+  filtersArea: { marginTop: -14 },
+  filters: { marginTop: 14, borderRadius: 20, borderWidth: 1 },
   noMatches: { alignItems: 'center', gap: 12, paddingVertical: 24 },
   sort: { gap: 10, padding: 16, paddingBottom: 0 },
   sortLabel: { fontSize: 15 },
