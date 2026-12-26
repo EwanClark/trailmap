@@ -1,12 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import type { Region } from 'react-native-maps';
 
 import type { FoundPlace } from './google';
 import { deletePhoto } from './photos';
 import { ACCENTS, getColours, TYPE_COLOURS } from './theme';
 
-export type Place = FoundPlace & { typeIds: string[]; ridden?: boolean; notes?: string; photos?: string[] };
+export type Place = FoundPlace & { typeIds: string[]; ridden?: boolean; rating?: number; notes?: string; photos?: string[] };
 export type PlaceType = { id: string; name: string; colour: string };
 
 export type Settings = {
@@ -24,6 +24,11 @@ export type Settings = {
   showHomeButton: boolean;
   showArrows: boolean;
 };
+
+// A place needs any one of the types, and at least the rating. Empty or 0 means it doesn't matter
+export type Filter = { typeIds: string[]; ridden: 'any' | 'ridden' | 'not'; rating: number };
+
+const NO_FILTER: Filter = { typeIds: [], ridden: 'any', rating: 0 };
 
 // How much of the map to show around home at normal zoom, in degrees
 export const NORMAL_ZOOM = 0.06;
@@ -73,6 +78,8 @@ function useStore() {
   const [types, setTypes] = useState(DEFAULT_TYPES);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [lastRegion, setLastRegion] = useState<Region | null>(null);
+  // Not saved, so places are never missing when the app opens
+  const [filter, setFilter] = useState(NO_FILTER);
 
   useEffect(() => {
     async function load() {
@@ -102,6 +109,23 @@ function useStore() {
     if (loaded) AsyncStorage.setItem('settings', JSON.stringify(settings));
   }, [loaded, settings]);
 
+  const filtering = filter.typeIds.length > 0 || filter.ridden !== 'any' || filter.rating > 0;
+  const shownPlaces = useMemo(
+    () =>
+      places.filter(
+        (place) =>
+          (filter.typeIds.length === 0 || place.typeIds.some((id) => filter.typeIds.includes(id))) &&
+          (filter.ridden === 'any' || (filter.ridden === 'ridden') === (place.ridden ?? false)) &&
+          (place.rating ?? 0) >= filter.rating,
+      ),
+    [places, filter],
+  );
+
+  // A deleted type can't be filtered by any more
+  useEffect(() => {
+    setFilter((current) => ({ ...current, typeIds: current.typeIds.filter((id) => types.some((type) => type.id === id)) }));
+  }, [types]);
+
   const newTypeColour = TYPE_COLOURS[types.length % TYPE_COLOURS.length];
 
   function addType(name: string) {
@@ -125,6 +149,11 @@ function useStore() {
     setPlaces,
     changePlace,
     deletePlace,
+    shownPlaces,
+    filter,
+    filtering,
+    changeFilter: (changes: Partial<Filter>) => setFilter((current) => ({ ...current, ...changes })),
+    clearFilter: () => setFilter(NO_FILTER),
     types,
     setTypes,
     newTypeColour,

@@ -1,5 +1,7 @@
 export const ACCENTS = ['#2f9e44', '#f76707', '#4c82f7', '#9c5cf0', '#e64980'];
 
+export const STAR = '#f5a623';
+
 export const TYPE_COLOURS = [
   '#d9480f', '#f59f00', '#2f9e44', '#0ca678', '#1c7ed6',
   '#7048e8', '#e64980', '#c92a2a', '#8d6e63', '#6b7078',

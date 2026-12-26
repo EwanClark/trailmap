@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 
 import { Place, useApp } from '../lib/store';
+import { STAR } from '../lib/theme';
 import { confirmDelete } from './Dialog';
 import { NameInput } from './NameInput';
 import { PlaceDetails } from './PlaceDetails';
@@ -189,6 +190,12 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
                 <View style={[styles.dot, { backgroundColor: typeColour(place.typeIds) }]} />
                 <Text style={[styles.types, { color: colours.muted }]}>
                   {typeNames.join(', ')}
+                  {!!place.rating && (
+                    <>
+                      {' · '}
+                      <Text style={{ color: STAR }}>★</Text> {place.rating}
+                    </>
+                  )}
                   {place.ridden && ' · Ridden'}
                 </Text>
               </View>

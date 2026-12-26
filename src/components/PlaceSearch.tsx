@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { BackHandler, Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Tappable } from './Tappable';
@@ -15,9 +15,12 @@ type Props = {
   onLeftEmpty?: () => void;
   // Adds a "Use my location" button that shows what this finds
   findNearMe?: () => Promise<FoundPlace[]>;
+  // A button at the end of the bar, and something for the bar to grow and show. Both make way for searching
+  button?: ReactNode;
+  children?: ReactNode;
 };
 
-export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLeftEmpty, findNearMe }: Props) {
+export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLeftEmpty, findNearMe, button, children }: Props) {
   const { colours } = useApp();
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<(Suggestion | FoundPlace)[]>([]);
@@ -103,12 +106,14 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
             if (search.trim() === '' && !finding && results.length === 0) onLeftEmpty?.();
           }}
         />
+        {search === '' && button}
         {search !== '' && (
           <Tappable onPress={() => setSearch('')} hitSlop={12} accessibilityLabel="Clear search">
             <MaterialCommunityIcons name="close" size={20} color={colours.muted} />
           </Tappable>
         )}
       </View>
+      {search === '' && children}
       {findNearMe && search === '' && results.length === 0 && (
         <Tappable style={[styles.nearMe, { borderTopColor: colours.line }]} disabled={finding} onPress={findMe}>
           <MaterialCommunityIcons name="crosshairs-gps" size={20} color={colours.accent} />

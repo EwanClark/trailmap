@@ -6,23 +6,29 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choices, Swatches } from '../components/Choices';
 import { confirmDelete, confirmRemoveHome, showDialog } from '../components/Dialog';
+import { FilterButton, Filters } from '../components/Filters';
 import { NameInput } from '../components/NameInput';
 import { Tappable } from '../components/Tappable';
 import type { FoundPlace } from '../lib/google';
 import { HOME, STATION } from '../lib/groups';
 import { OTHER, PlaceType, useApp } from '../lib/store';
-import { TYPE_COLOURS } from '../lib/theme';
+import { STAR, TYPE_COLOURS } from '../lib/theme';
 
 export default function PlacesScreen() {
-  const { colours } = useApp();
+  const { places, colours } = useApp();
   const insets = useSafeAreaInsets();
   const [showing, setShowing] = useState<'places' | 'types'>('places');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const canFilter = showing === 'places' && places.length > 0;
 
   return (
     <ScrollView
       contentContainerStyle={[styles.screen, { paddingTop: insets.top + 16 }]}
       keyboardShouldPersistTaps="handled">
-      <Text style={[styles.title, { color: colours.text }]}>Places</Text>
+      <View style={styles.titleRow}>
+        <Text style={[styles.title, { color: colours.text }]}>Places</Text>
+        {canFilter && <FilterButton onPress={() => setFiltersOpen(!filtersOpen)} />}
+      </View>
       <Choices
         options={[
           { value: 'places', label: 'My places' },
@@ -31,13 +37,18 @@ export default function PlacesScreen() {
         value={showing}
         onChange={setShowing}
       />
+      {canFilter && filtersOpen && (
+        <View style={[styles.filters, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+          <Filters onClose={() => setFiltersOpen(false)} />
+        </View>
+      )}
       {showing === 'places' ? <PlaceList /> : <TypeList />}
     </ScrollView>
   );
 }
 
 function PlaceList() {
-  const { places, deletePlace, types, typeColour, settings, changeSettings, colours } = useApp();
+  const { places, shownPlaces, filtering, clearFilter, deletePlace, types, typeColour, settings, changeSettings, colours } = useApp();
   const { homeAddress, homeStation } = settings;
   const router = useRouter();
 
@@ -46,9 +57,10 @@ function PlaceList() {
     router.navigate({ pathname: '/', params: { place: id, at: String(Date.now()) } });
   }
 
+  // Home and the station aren't rated or ridden, so they're left out while filtering
   return (
     <>
-      {homeAddress && (
+      {homeAddress && !filtering && (
         <HomeRow
           icon="home"
           label="Home"
@@ -57,7 +69,7 @@ function PlaceList() {
           onRemove={() => confirmRemoveHome('address', () => changeSettings({ homeAddress: null }))}
         />
       )}
-      {homeStation && (
+      {homeStation && !filtering && (
         <HomeRow
           icon="train"
           label="Home station"
@@ -69,7 +81,15 @@ function PlaceList() {
       {places.length === 0 && (
         <Text style={{ color: colours.muted }}>No places yet. Search on the map, or hold down on it to drop a pin.</Text>
       )}
-      {places.map((place) => (
+      {filtering && shownPlaces.length === 0 && (
+        <View style={styles.noMatches}>
+          <Text style={{ color: colours.muted }}>No places match your filters</Text>
+          <Tappable hitSlop={12} onPress={clearFilter}>
+            <Text style={{ color: colours.accent, fontWeight: '600' }}>Clear filters</Text>
+          </Tappable>
+        </View>
+      )}
+      {shownPlaces.map((place) => (
         <View key={place.id} style={[styles.row, { borderBottomColor: colours.line }]}>
           <Tappable style={styles.place} onPress={() => openOnMap(place.id)}>
             <View style={[styles.dot, { backgroundColor: typeColour(place.typeIds) }]} />
@@ -79,6 +99,11 @@ function PlaceList() {
                 {types.filter((type) => place.typeIds.includes(type.id)).map((type) => type.name).join(', ')}
               </Text>
             </View>
+            {!!place.rating && (
+              <Text style={{ color: colours.muted }}>
+                <Text style={{ color: STAR }}>★</Text> {place.rating}
+              </Text>
+            )}
           </Tappable>
           <DeleteButton label={`Delete ${place.name}`} onPress={() => confirmDelete(place, () => deletePlace(place))} />
         </View>
@@ -210,6 +235,9 @@ function DeleteButton({ label, onPress }: { label: string; onPress: () => void }
 
 const styles = StyleSheet.create({
   screen: { padding: 16, paddingBottom: 40, gap: 14 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 4 },
+  filters: { borderRadius: 20, borderWidth: 1 },
+  noMatches: { alignItems: 'center', gap: 12, paddingVertical: 24 },
   title: { fontSize: 28, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 14, borderBottomWidth: 1 },
   place: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 },

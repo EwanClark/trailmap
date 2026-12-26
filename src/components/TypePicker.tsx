@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Tappable } from './Tappable';
-import { OTHER, useApp } from '../lib/store';
+import { OTHER, PlaceType, useApp } from '../lib/store';
 
 type Props = { selected: string[]; onChange: (typeIds: string[]) => void };
 
@@ -28,18 +28,9 @@ export function TypePicker({ selected, onChange }: Props) {
 
   return (
     <View style={styles.chips}>
-      {types.map((type) => {
-        const on = selected.includes(type.id);
-        return (
-          <Tappable
-            key={type.id}
-            style={[styles.chip, { borderColor: on ? type.colour : colours.line }]}
-            onPress={() => toggle(type.id)}>
-            <View style={[styles.dot, { backgroundColor: type.colour }]} />
-            <Text style={{ color: on ? colours.text : colours.muted }}>{type.name}</Text>
-          </Tappable>
-        );
-      })}
+      {types.map((type) => (
+        <TypeChip key={type.id} type={type} on={selected.includes(type.id)} onPress={() => toggle(type.id)} />
+      ))}
       {newName === null ? (
         <Tappable style={[styles.chip, { borderColor: colours.line }]} onPress={() => setNewName('')}>
           <MaterialCommunityIcons name="plus" size={16} color={colours.accent} />
@@ -60,6 +51,16 @@ export function TypePicker({ selected, onChange }: Props) {
         </View>
       )}
     </View>
+  );
+}
+
+export function TypeChip({ type, on, onPress }: { type: PlaceType; on: boolean; onPress: () => void }) {
+  const { colours } = useApp();
+  return (
+    <Tappable style={[styles.chip, { borderColor: on ? type.colour : colours.line }]} onPress={onPress}>
+      <View style={[styles.dot, { backgroundColor: type.colour }]} />
+      <Text style={{ color: on ? colours.text : colours.muted }}>{type.name}</Text>
+    </Tappable>
   );
 }
 

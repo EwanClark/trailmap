@@ -6,6 +6,7 @@ import { deletePhoto, photoUri, pickPhotos } from '../lib/photos';
 import { OTHER, Place, useApp } from '../lib/store';
 import { showDialog } from './Dialog';
 import { PhotoViewer } from './PhotoViewer';
+import { Stars } from './Stars';
 import { Tappable } from './Tappable';
 import { TypePicker } from './TypePicker';
 
@@ -52,6 +53,11 @@ export function PlaceDetails({ place }: { place: Place }) {
           {place.ridden ? 'Ridden' : 'Mark as ridden'}
         </Text>
       </Tappable>
+
+      <View style={styles.rating}>
+        <Text style={{ color: colours.text, fontSize: 16, fontWeight: '600' }}>Your rating</Text>
+        <Stars value={place.rating ?? 0} onChange={(rating) => changePlace(place.id, { rating })} />
+      </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
         {photos.map((photo, index) => (
@@ -111,6 +117,7 @@ function Tile({ icon, title }: { icon: 'weather-partly-rainy' | 'train'; title: 
 const styles = StyleSheet.create({
   details: { gap: 18, paddingHorizontal: 18, paddingBottom: 24 },
   ridden: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: 16, borderWidth: 1 },
+  rating: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   photos: { flexGrow: 1, gap: 10 },
   photo: { width: 240, height: 180, borderRadius: 16 },
   remove: { position: 'absolute', top: 8, right: 8, padding: 5, borderRadius: 13, backgroundColor: 'rgba(0, 0, 0, 0.6)' },

@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { showDialog } from '../components/Dialog';
 import { ArrowTarget, EdgeArrows } from '../components/EdgeArrows';
+import { FilterButton, Filters } from '../components/Filters';
 import { NameInput } from '../components/NameInput';
 import { Dot, GroupPin, HomePin, PlacePin } from '../components/Pins';
 import { PlaceSearch } from '../components/PlaceSearch';
@@ -37,7 +38,7 @@ function around({ latitude, longitude }: { latitude: number; longitude: number }
 }
 
 export default function MapScreen() {
-  const { places, setPlaces, types, settings, changeSettings, lastRegion, colours, typeColour } = useApp();
+  const { places, shownPlaces, clearFilter, setPlaces, types, settings, changeSettings, lastRegion, colours, typeColour } = useApp();
   const { homeStation, homeAddress, openOnMe, openOn, customView, zoomFactor } = settings;
   const home = openOn === 'home' ? homeStation : (homeAddress ?? homeStation);
   // Opening where you left it still needs somewhere for the home button to go, so it uses the custom view if there is one
@@ -59,6 +60,7 @@ export default function MapScreen() {
   const [openedFully, setOpenedFully] = useState<string | null>(null);
   const [mode, setMode] = useState<'normal' | 'settingView' | 'viewSaved' | 'droppingPin'>('normal');
   const [typeNameFirst, setTypeNameFirst] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [showMe, setShowMe] = useState(false);
   const [me, setMe] = useState<LatLng | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
@@ -78,11 +80,11 @@ export default function MapScreen() {
 
   // Places on top of each other become one pin with a number
   const { groups, single } = useMemo(() => {
-    const pins: { id: string; latitude: number; longitude: number }[] = [...places];
+    const pins: { id: string; latitude: number; longitude: number }[] = [...shownPlaces];
     if (homeAddress) pins.push({ ...homeAddress, id: HOME });
     if (homeStation) pins.push({ ...homeStation, id: STATION });
     return groupPins(pins);
-  }, [places, homeAddress, homeStation]);
+  }, [shownPlaces, homeAddress, homeStation]);
   // The zoom the pins are drawn for, in small steps. Like the names, it waits a bit before switching
   const [pinZoom, setPinZoom] = useState(0);
   useEffect(() => {
@@ -173,6 +175,7 @@ export default function MapScreen() {
       // Leaving the tab cancels setting the custom view or dropping a pin
       return () => {
         setMode('normal');
+        setFiltersOpen(false);
         goingTo.current = null;
       };
     }, []),
@@ -235,6 +238,7 @@ export default function MapScreen() {
 
   function startPin() {
     close();
+    setFiltersOpen(false);
     setMode('droppingPin');
   }
 
@@ -265,6 +269,7 @@ export default function MapScreen() {
   }
 
   function newPlaceAt({ latitude, longitude }: LatLng) {
+    setFiltersOpen(false);
     setSelectedId(null);
     setDraft({ id: `pin-${Date.now()}`, name: '', address: '', latitude, longitude, typeIds: [] });
     setMode('normal');
@@ -290,6 +295,8 @@ export default function MapScreen() {
   function addDraft() {
     if (!draft) return;
     setPlaces([...places, { ...draft, name: draft.name.trim() }]);
+    // Otherwise the new place could be hidden as soon as it's added
+    clearFilter();
     Keyboard.dismiss();
     select(draft.id);
   }
@@ -301,7 +308,7 @@ export default function MapScreen() {
   if (draft?.name.trim() === '') addLabel = 'Add a name first';
   const canAdd = addLabel === 'Add place';
 
-  const arrowTargets: ArrowTarget[] = places.map((place) => ({ ...place, colour: typeColour(place.typeIds) }));
+  const arrowTargets: ArrowTarget[] = shownPlaces.map((place) => ({ ...place, colour: typeColour(place.typeIds) }));
   if (homeStation) arrowTargets.push({ ...homeStation, id: STATION, colour: colours.accent });
   if (homeAddress) arrowTargets.push({ ...homeAddress, id: HOME, colour: colours.accent });
 
@@ -334,6 +341,7 @@ export default function MapScreen() {
           if (event.nativeEvent.action === 'marker-press') return;
           // Tapping away from the keyboard shouldn't lose what you're adding
           if (naming || Keyboard.isVisible()) Keyboard.dismiss();
+          else if (filtersOpen) setFiltersOpen(false);
           else close();
         }}>
         {(draft ? [...places, draft] : places).map((place) => (
@@ -416,7 +424,21 @@ export default function MapScreen() {
 
       {mode === 'normal' && (
         <View style={[styles.top, { top: insets.top + 10 }]}>
-          <PlaceSearch placeholder="Search for a place" onPick={pickResult} />
+          <PlaceSearch
+            placeholder="Search for a place"
+            onPick={pickResult}
+            button={
+              places.length > 0 && (
+                <FilterButton
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setFiltersOpen(!filtersOpen);
+                  }}
+                />
+              )
+            }>
+            {filtersOpen && <Filters onClose={() => setFiltersOpen(false)} />}
+          </PlaceSearch>
         </View>
       )}
 

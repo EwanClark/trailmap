@@ -33,8 +33,8 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 
 ### 1. Map
 - Full-size Google map showing your places as pins
-- Search bar at the top
-- Add button, filter button and current location button
+- Search bar at the top, with the filters in it
+- Add button and current location button
 - Pins are coloured dots that get slightly smaller as you zoom out, with names that fade in when you're close
 - Places on top of each other join into one pin with a number; tap it to zoom in and split them up
 - Home always shows, then your station. A small number on the pin says how many others are under it
@@ -74,6 +74,8 @@ Only a name and type are needed, and you can add a new type right there. Notes, 
 - Type
 - Ridden or not ridden
 - Minimum rating
+
+The map and the Places tab share the same filters. They're cleared when the app is closed.
 
 ### 5. Places
 - Your home and home station at the top, if you've set them. Tap one to see it on the map
