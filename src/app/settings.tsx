@@ -1,14 +1,15 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
-import { ReactNode } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ReactNode, useState } from 'react';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choices, Swatches } from '../components/Choices';
-import { confirmReset, showDialog } from '../components/Dialog';
+import { confirmImport, confirmReset, showDialog } from '../components/Dialog';
 import { HomePlace } from '../components/HomePlace';
 import { NameInput } from '../components/NameInput';
 import { Tappable } from '../components/Tappable';
+import { exportBackup, pickBackup, restorePhotos } from '../lib/backup';
 import { formatMiles } from '../lib/drive';
 import { askForLocation } from '../lib/location';
 import { NORMAL_ZOOM, Settings, useApp } from '../lib/store';
@@ -52,6 +53,10 @@ export default function SettingsScreen() {
           onChange={(theme) => changeSettings({ theme })}
         />
         <Swatches options={ACCENTS} value={settings.accent} onChange={(accent) => changeSettings({ accent })} />
+      </Section>
+
+      <Section title="Backup">
+        <BackupButtons />
       </Section>
 
       <View style={styles.section}>
@@ -107,7 +112,65 @@ function Age() {
   );
 }
 
-type SetupButtonProps = { icon: 'restart' | 'trash-can-outline'; colour: string; title: string; text: string; onPress: () => void };
+function BackupButtons() {
+  const { places, types, settings, replaceEverything, colours } = useApp();
+  const [busy, setBusy] = useState<'export' | 'import' | null>(null);
+
+  async function run(job: 'export' | 'import', work: () => Promise<void>) {
+    if (busy) return;
+    setBusy(job);
+    try {
+      await work();
+    } catch (e) {
+      showDialog({ title: `Couldn't ${job}`, message: (e as Error).message });
+    }
+    setBusy(null);
+  }
+
+  const exportFile = () =>
+    run('export', async () => {
+      const name = await exportBackup({ places, types, settings });
+      // The iPhone share menu already says when it's saved
+      if (Platform.OS === 'android') showDialog({ title: 'Saved to Downloads', message: name });
+    });
+
+  const importFile = () =>
+    run('import', async () => {
+      const backup = await pickBackup();
+      if (!backup) return;
+      confirmImport(backup.info.places.length, () =>
+        run('import', async () => {
+          await restorePhotos(backup);
+          replaceEverything(backup.info);
+          showDialog({ title: 'Import finished', message: 'Everything from the file is now in Trailmap.' });
+        }),
+      );
+    });
+
+  return (
+    <>
+      <SetupButton
+        icon="export-variant"
+        colour={colours.accent}
+        title={busy === 'export' ? 'Exporting…' : 'Export'}
+        text="Saves everything to one file"
+        onPress={exportFile}
+      />
+      <SetupButton
+        icon="import"
+        colour={colours.accent}
+        title={busy === 'import' ? 'Importing…' : 'Import'}
+        text="Replaces everything with what's in a file"
+        onPress={importFile}
+      />
+      <Text style={{ color: colours.muted }}>
+        The file has your places, photos, tags and settings, including your home address and age. Keep that in mind if you send it to someone.
+      </Text>
+    </>
+  );
+}
+
+type SetupButtonProps = { icon: 'restart' | 'trash-can-outline' | 'export-variant' | 'import'; colour: string; title: string; text: string; onPress: () => void };
 
 function SetupButton({ icon, colour, title, text, onPress }: SetupButtonProps) {
   const { colours } = useApp();

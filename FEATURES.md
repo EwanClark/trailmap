@@ -100,6 +100,7 @@ Swipe the filters up to close them. The map and the Places tab share the same fi
 - What the map opens on: your current location, or a set place. Set places are your home station, home address, where you left it, or a custom view you set on the map
 - How zoomed in it opens
 - Dark, light or the same as your phone, and a main colour
+- Export everything to one file in Downloads: places, photos, tags and settings. Importing one replaces everything, and asks first
 - Run the first-time setup again
 - Reset the app, which deletes everything and starts again. It asks first
 
@@ -159,8 +160,8 @@ Swipe the filters up to close them. The map and the Places tab share the same fi
 - Sign in and have your places on all your devices
 
 ## Not in the app
-- Importing places. The map starts empty.
+- Importing places from other apps. The map starts empty.
 - Train times, changes and tickets. Trainline already does that
 - A ready-made database of trails
 - Maintenance or bike setup advice
-- Visit log, separate ratings for flow or jumps, drainage settings, conditions-coloured pins, "rideable now" filter, backup and restore
+- Visit log, separate ratings for flow or jumps, drainage settings, conditions-coloured pins, "rideable now" filter

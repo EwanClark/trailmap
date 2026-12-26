@@ -3,6 +3,7 @@ import { createContext, ReactNode, useContext, useDeferredValue, useEffect, useM
 import { useColorScheme } from 'react-native';
 import type { Region } from 'react-native-maps';
 
+import type { AppData } from './backup';
 import type { FoundPlace } from './google';
 import type { GoogleInfo } from './googleInfo';
 import { clearLookups, loadLookups } from './lookup';
@@ -187,9 +188,20 @@ function useStore() {
     places.forEach((place) => place.photos?.forEach(deletePhoto));
   }
 
+  // Swaps everything for what's in an imported file. Its photos are already on the phone by now
+  function replaceEverything(data: AppData) {
+    const kept = new Set(data.places.flatMap((place) => place.photos ?? []));
+    setPlaces(data.places);
+    setTypes(data.types);
+    setSettings({ ...DEFAULT_SETTINGS, ...data.settings });
+    setFilter(NO_FILTER);
+    places.forEach((place) => place.photos?.filter((name) => !kept.has(name)).forEach(deletePhoto));
+  }
+
   return {
     loaded,
     resetApp,
+    replaceEverything,
     places,
     setPlaces,
     changePlace,

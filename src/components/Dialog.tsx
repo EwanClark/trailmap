@@ -41,6 +41,15 @@ export function confirmReset(onReset: () => void) {
   });
 }
 
+export function confirmImport(placeCount: number, onImport: () => void) {
+  showDialog({
+    title: 'Replace everything?',
+    message: `This file has ${placeCount} ${placeCount === 1 ? 'place' : 'places'}. All your places, notes, photos, tags and settings will be replaced with what's in it. This can't be undone.`,
+    action: 'Replace',
+    onConfirm: onImport,
+  });
+}
+
 // The app's own pop-up, so it matches the theme. There's one of these, in the main layout
 export function Dialog() {
   const { colours } = useApp();
