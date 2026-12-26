@@ -162,7 +162,7 @@ function useStore() {
 
   function addType(name: string) {
     const newType = { id: String(Date.now()), name, colour: newTypeColour };
-    setTypes((current) => [...current.filter((type) => type.id !== OTHER.id), newType, OTHER]);
+    setTypes((current) => [newType, ...current]);
     return newType.id;
   }
 

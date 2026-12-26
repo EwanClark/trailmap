@@ -22,6 +22,7 @@ export default function PlacesScreen() {
   const insets = useSafeAreaInsets();
   const [showing, setShowing] = useState<'places' | 'types'>('places');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [addingType, setAddingType] = useState(false);
   const page = useRef<Page>({ view: null, scrolled: 0, height: 0, contentHeight: 0 });
   const canFilter = showing === 'places' && places.length > 0;
 
@@ -39,6 +40,12 @@ export default function PlacesScreen() {
       <View style={styles.titleRow}>
         <Text style={[styles.title, { color: colours.text }]}>Places</Text>
         {canFilter && <FilterButton onPress={() => setFiltersOpen(!filtersOpen)} />}
+        {showing === 'types' && !addingType && (
+          <Tappable style={styles.add} hitSlop={12} onPress={() => setAddingType(true)}>
+            <MaterialCommunityIcons name="plus" size={20} color={colours.accent} />
+            <Text style={{ color: colours.accent, fontSize: 16, fontWeight: '600' }}>Add tag</Text>
+          </Tappable>
+        )}
       </View>
       <Choices
         options={[
@@ -58,7 +65,7 @@ export default function PlacesScreen() {
           </SwipeAway>
         </View>
       )}
-      {showing === 'places' ? <PlaceList page={page} /> : <TypeList />}
+      {showing === 'places' ? <PlaceList page={page} /> : <TypeList adding={addingType} onAdded={() => setAddingType(false)} />}
     </ScrollView>
   );
 }
@@ -189,15 +196,14 @@ function HomeRow({ icon, label, place, onOpen, onRemove }: HomeRowProps) {
   );
 }
 
-function TypeList() {
+function TypeList({ adding, onAdded }: { adding: boolean; onAdded: () => void }) {
   const { places, setPlaces, types, setTypes, addType, colours } = useApp();
   // The one whose colours are showing
   const [openId, setOpenId] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
   const ownTypes = types.filter((type) => type.id !== OTHER.id);
 
   // Leaving the tab finishes adding a type
-  useFocusEffect(useCallback(() => () => setAdding(false), []));
+  useFocusEffect(useCallback(() => onAdded, []));
 
   function toggle(id: string) {
     LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity'));
@@ -231,6 +237,8 @@ function TypeList() {
 
   return (
     <>
+      {/* Once it has a name, its colours open */}
+      {adding && <NewType onAdd={(name) => setOpenId(addType(name))} onDone={onAdded} />}
       {ownTypes.map((type) => (
         <View key={type.id} style={styles.type}>
           <View style={[styles.row, { borderBottomColor: colours.line }]}>
@@ -246,25 +254,11 @@ function TypeList() {
           {openId === type.id && <ColourPicker colour={type.colour} onChange={(colour) => change(type.id, { colour })} />}
         </View>
       ))}
-      {adding && (
-        // Once it has a name, its colours open
-        <NewType onAdd={(name) => setOpenId(addType(name))} onDone={() => setAdding(false)} />
-      )}
       <View style={[styles.row, { borderBottomColor: colours.line }]}>
         <View style={[styles.typeColour, { backgroundColor: OTHER.colour }]} />
         <Text style={[styles.grow, styles.name, { color: colours.text }]}>{OTHER.name}</Text>
         <MaterialCommunityIcons name="lock-outline" size={22} color={colours.muted} accessibilityLabel="Can't be deleted" />
       </View>
-      {!adding && (
-        <Tappable
-          style={[styles.add, { borderColor: colours.line }]}
-          onPress={() => {
-            setOpenId(null);
-            setAdding(true);
-          }}>
-          <Text style={{ color: colours.accent, fontWeight: '600' }}>Add tag</Text>
-        </Tappable>
-      )}
     </>
   );
 }
@@ -325,5 +319,5 @@ const styles = StyleSheet.create({
   homeIcon: { marginHorizontal: -3 },
   type: { gap: 12 },
   typeColour: { width: 26, height: 26, borderRadius: 13 },
-  add: { alignItems: 'center', paddingVertical: 13, borderRadius: 14, borderWidth: 1 },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

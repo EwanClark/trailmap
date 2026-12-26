@@ -90,7 +90,7 @@ Swipe the filters up to close them. The map and the Places tab share the same fi
 - Your home and home station at the top, if you've set them. Tap one to see it on the map
 - A list of everything you've saved. Tap one to open its full card, with the map centred on it behind, or delete it
 - Put them in your own order by dragging the handles, or sort by nearest home, rating or name. The sorting is with the filters, and it's remembered
-- Tags: add, rename, remove, or tap its colour to change it. Pick a colour, mix your own or type its hex code. A new tag starts with a colour you haven't used yet. "Other" is always there
+- Tags: add with the button at the top, rename, remove, or tap its colour to change it. Pick a colour, mix your own or type its hex code. A new tag goes to the top, with a colour you haven't used yet. "Other" is always there
 
 ### 6. Settings
 - Home station and home address, both optional. Search for them, or use your location to find them
