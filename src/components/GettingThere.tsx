@@ -1,15 +1,18 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
 import { ReactNode, useState } from 'react';
-import { LayoutAnimation, Linking, StyleSheet, Text, View } from 'react-native';
+import { Image, LayoutAnimation, Linking, StyleSheet, Text, View } from 'react-native';
 
 import { formatMiles, formatMinutes, milesBetween, useDrive } from '../lib/drive';
-import type { Route, Spot } from '../lib/google';
+import type { FoundPlace, Route, Spot } from '../lib/google';
 import { useRide } from '../lib/ride';
 import { useStations } from '../lib/stations';
 import { Place, TravelMode, useApp } from '../lib/store';
+import { openTrainline } from '../lib/trainline';
 import { SummaryItem, SummaryLine } from './SummaryLine';
 import { Tappable } from './Tappable';
+
+const TRAINLINE = require('../../assets/trainline.png');
 
 const MODES = [
   { id: 'train', name: 'Train' },
@@ -155,6 +158,7 @@ function Stations({ spot, stations, closestIsHome, failed, retry }: Travel['trai
           </View>
           {next && <MaterialCommunityIcons name={showNext ? 'chevron-up' : 'chevron-down'} size={22} color={colours.muted} />}
         </Tappable>
+        <TrainlineButton to={closest} />
         <TrainButton label="Train directions" to={{ destination: spot }} />
       </View>
       {next && showNext && (
@@ -165,6 +169,7 @@ function Stations({ spot, stations, closestIsHome, failed, retry }: Travel['trai
             {next.ride && <Text style={muted}>{describeRide(next.ride, closest.ride)}</Text>}
           </View>
           {/* Google picks the station itself, so going to the place would only give the closest one again */}
+          <TrainlineButton to={next} />
           <TrainButton label={`Train to ${next.name}`} to={{ destination: next.name, destination_place_id: next.id }} />
         </View>
       )}
@@ -177,6 +182,18 @@ function TrainButton({ label, to }: { label: string; to: Record<string, string> 
   const { homeStation } = useApp().settings;
   const from = homeStation && { origin: homeStation.name, origin_place_id: homeStation.id };
   return <DirectionsButton label={label} params={{ ...from, ...to, travelmode: 'transit' }} />;
+}
+
+// Tomorrow's trains from your home station, to see the times and prices
+function TrainlineButton({ to }: { to: FoundPlace }) {
+  const { homeStation, age } = useApp().settings;
+  if (!homeStation) return null;
+
+  return (
+    <Tappable accessibilityLabel={`Trains to ${to.name} on Trainline`} hitSlop={4} onPress={() => openTrainline(homeStation, to, age)}>
+      <Image source={TRAINLINE} fadeDuration={0} style={styles.logo} />
+    </Tappable>
+  );
 }
 
 // Opens Google Maps. Without an origin, it starts from where you are
@@ -297,6 +314,8 @@ const styles = StyleSheet.create({
   // Lines up with the words above, past the icon
   next: { paddingLeft: 36 },
   button: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  // The picture has white corners, so this hides them
+  logo: { width: 40, height: 40, borderRadius: 10 },
   picker: { gap: 8, marginTop: 4 },
   modes: { flexDirection: 'row', gap: 22 },
   mode: { flexDirection: 'row', alignItems: 'center', gap: 6 },

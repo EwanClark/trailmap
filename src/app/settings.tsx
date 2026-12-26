@@ -1,12 +1,13 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
 import { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choices, Swatches } from '../components/Choices';
 import { confirmReset, showDialog } from '../components/Dialog';
 import { HomePlace } from '../components/HomePlace';
+import { NameInput } from '../components/NameInput';
 import { Tappable } from '../components/Tappable';
 import { askForLocation } from '../lib/location';
 import { NORMAL_ZOOM, Settings, useApp } from '../lib/store';
@@ -30,6 +31,10 @@ export default function SettingsScreen() {
 
       <Section title="Home address">
         <HomePlace kind="address" />
+      </Section>
+
+      <Section title="Your age">
+        <Age />
       </Section>
 
       <MapOpensOn />
@@ -65,6 +70,39 @@ export default function SettingsScreen() {
         />
       </View>
     </ScrollView>
+  );
+}
+
+function Age() {
+  const { settings, changeSettings, colours } = useApp();
+
+  function remove() {
+    Keyboard.dismiss();
+    changeSettings({ age: null });
+  }
+
+  return (
+    <>
+      <View style={styles.row}>
+        <NameInput
+          name={settings.age ? String(settings.age) : ''}
+          placeholder="Add your age"
+          accessibilityLabel="Your age"
+          keyboardType="number-pad"
+          maxLength={2}
+          onChange={(text) => changeSettings({ age: parseInt(text) || settings.age })}
+          style={[styles.age, { backgroundColor: colours.surface, borderColor: colours.line }]}
+        />
+        {settings.age && (
+          <Tappable onPress={remove} hitSlop={10} accessibilityLabel="Remove your age">
+            <MaterialCommunityIcons name="trash-can-outline" size={22} color={colours.muted} />
+          </Tappable>
+        )}
+      </View>
+      <Text style={{ color: colours.muted }}>
+        Optional. Under 16s pay less on trains, so Trainline needs this to show you the right price. It's only sent when you open Trainline.
+      </Text>
+    </>
   );
 }
 
@@ -208,6 +246,7 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 14, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   label: { flex: 1, fontSize: 16 },
+  age: { flex: 1, height: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, fontSize: 16 },
   factor: { minWidth: 48, textAlign: 'center', fontSize: 16, fontWeight: '600' },
   setup: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 18, borderWidth: 1 },
   setupIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

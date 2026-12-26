@@ -69,7 +69,7 @@ The numbers behind these, like the wind speed, the rain total and the station's 
 
 Add photos from your gallery, or pick a video and slide to the frame you want, with arrows to go back or forward 1 or 10 frames. Only that picture is kept, not the video.
 
-Tap a photo to see it full screen, and swipe for the next one. Hold a photo and drag it to change the order. The main photo is a faded backdrop behind the top of the card: it's the first one until you tap the icon on another. Tap the name to change it. The three dots have its website, Google Maps and delete. These all work without opening the card first.
+Tap a photo to see it full screen, and swipe for the next one. Hold a photo and drag it to change the order. The main photo is a faded backdrop behind the top of the card: it's the first one until you tap the icon on another. Tap the name to change it. The three dots have its website, Google Maps, Trainline and delete. These all work without opening the card first.
 
 ### 3. Add a place
 There are three ways in, and all end at the same short form:
@@ -94,6 +94,7 @@ The map and the Places tab share the same filters. They're cleared when the app 
 
 ### 6. Settings
 - Home station and home address, both optional. Search for them, or use your location to find them
+- Your age, which is optional. Trainline uses it to show the right price, as under 16s pay less, and the setting says so
 - What the map opens on: your current location, or a set place. Set places are your home station, home address, where you left it, or a custom view you set on the map
 - How zoomed in it opens
 - Dark, light or the same as your phone, and a main colour
@@ -133,6 +134,7 @@ The map and the Places tab share the same filters. They're cleared when the app 
 - Looks at the two nearest stations and shows the one with the shorter ride
 - A small arrow shows the other station and how much longer the ride is, in case there's a replacement bus
 - A button opens the whole journey to the place by public transport in Google Maps, starting from your home station. The one on the other station goes to that station
+- A Trainline button opens it with the trains from your home station to that station, from 9am tomorrow. It's in the three dots too, for the closest station. It only shows once you've added a home station
 - If the closest one is your home station, it says so and gives you the ride from home instead
 
 **Drive**

@@ -32,6 +32,8 @@ export type Settings = {
   accent: string;
   homeStation: FoundPlace | null;
   homeAddress: FoundPlace | null;
+  // Only for Trainline, so it shows the right price
+  age: number | null;
   // Opens where you are instead of on the set place below
   openOnMe: boolean;
   openOn: 'home' | 'address' | 'custom' | 'last';
@@ -60,6 +62,7 @@ const DEFAULT_SETTINGS: Settings = {
   accent: ACCENTS[0],
   homeStation: null,
   homeAddress: null,
+  age: null,
   openOnMe: false,
   openOn: 'home',
   customView: null,

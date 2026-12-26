@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleProp, TextInput, TextStyle } from 'react-native';
+import { StyleProp, TextInput, TextInputProps, TextStyle } from 'react-native';
 
 import { useApp } from '../lib/store';
 
@@ -9,20 +9,21 @@ type Props = {
   onDone?: () => void;
   autoFocus?: boolean;
   style?: StyleProp<TextStyle>;
-};
+} & Pick<TextInputProps, 'placeholder' | 'keyboardType' | 'maxLength' | 'accessibilityLabel'>;
 
 // The box can be empty while typing, but the old name is kept until there's a new one
-export function NameInput({ name, onChange, onDone, autoFocus, style }: Props) {
+export function NameInput({ name, onChange, onDone, placeholder, style, ...props }: Props) {
   const { colours } = useApp();
-  const [text, setText] = useState(name);
+  // Null when you're not typing, so it shows the saved name
+  const [text, setText] = useState<string | null>(null);
   const [oldName, setOldName] = useState(name);
 
   return (
     <TextInput
+      {...props}
       style={[style, { color: colours.text }]}
-      autoFocus={autoFocus}
-      value={text}
-      placeholder={oldName}
+      value={text ?? name}
+      placeholder={oldName || placeholder}
       placeholderTextColor={colours.muted}
       onFocus={() => setOldName(name)}
       onChangeText={(newText) => {
@@ -30,7 +31,7 @@ export function NameInput({ name, onChange, onDone, autoFocus, style }: Props) {
         onChange(newText.trim() || oldName);
       }}
       onBlur={() => {
-        setText(name);
+        setText(null);
         onDone?.();
       }}
     />

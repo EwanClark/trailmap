@@ -286,6 +286,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
             <View style={styles.buttons}>
               <PlaceMenu
                 place={place}
+                station={closestIsHome ? undefined : station}
                 colour={quiet}
                 onDelete={() => confirmDelete(place, slideAwayAndDelete)}
               />
