@@ -191,7 +191,7 @@ export default function MapScreen() {
   }
 
   // Opened from the Places tab. "at" changes each time, so the same place can be opened twice
-  const { place: openedId, at, setView } = useLocalSearchParams<{ place?: string; at?: string; setView?: string }>();
+  const { place: openedId, at, setView, search } = useLocalSearchParams<{ place?: string; at?: string; setView?: string; search?: string }>();
   useEffect(() => {
     const place = places.find((p) => p.id === openedId);
     if (place) {
@@ -214,6 +214,18 @@ export default function MapScreen() {
     setMode('settingView');
     if (customView) jumpTo(customView);
   }, [setView]);
+
+  // Add place in the Places tab opens the search bar. A new key makes a new bar, which starts with the keyboard open
+  const [searchKey, setSearchKey] = useState('');
+  useEffect(() => {
+    if (!search) return;
+    close();
+    setSearchKey(search);
+  }, [search]);
+  // The bar goes away while you drop a pin or set the view, and shouldn't open the keyboard when it comes back
+  useEffect(() => {
+    if (mode !== 'normal') setSearchKey('');
+  }, [mode]);
 
   useFocusEffect(
     useCallback(() => {
@@ -503,6 +515,8 @@ export default function MapScreen() {
       {mode === 'normal' && (
         <View style={[styles.top, { top: insets.top + 10 }]}>
           <PlaceSearch
+            key={searchKey}
+            autoFocus={searchKey !== ''}
             placeholder="Search for a place"
             onPick={pickResult}
             button={

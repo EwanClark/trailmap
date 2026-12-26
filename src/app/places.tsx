@@ -25,6 +25,12 @@ export default function PlacesScreen() {
   const [addingType, setAddingType] = useState(false);
   const page = useRef<Page>({ view: null, scrolled: 0, height: 0, contentHeight: 0 });
   const canFilter = showing === 'places' && places.length > 0;
+  const router = useRouter();
+
+  // The time makes it a new request each time, so it works more than once
+  function searchOnMap() {
+    router.navigate({ pathname: '/', params: { search: String(Date.now()) } });
+  }
 
   return (
     <ScrollView
@@ -39,13 +45,11 @@ export default function PlacesScreen() {
       keyboardShouldPersistTaps="handled">
       <View style={styles.titleRow}>
         <Text style={[styles.title, { color: colours.text }]}>Places</Text>
-        {canFilter && <FilterButton onPress={() => setFiltersOpen(!filtersOpen)} />}
-        {showing === 'types' && !addingType && (
-          <Tappable style={styles.add} hitSlop={12} onPress={() => setAddingType(true)}>
-            <MaterialCommunityIcons name="plus" size={20} color={colours.accent} />
-            <Text style={{ color: colours.accent, fontSize: 16, fontWeight: '600' }}>Add tag</Text>
-          </Tappable>
-        )}
+        <View style={styles.titleButtons}>
+          {showing === 'places' && <AddButton label="Add place" onPress={searchOnMap} />}
+          {showing === 'types' && !addingType && <AddButton label="Add tag" onPress={() => setAddingType(true)} />}
+          {canFilter && <FilterButton onPress={() => setFiltersOpen(!filtersOpen)} />}
+        </View>
       </View>
       <Choices
         options={[
@@ -67,6 +71,16 @@ export default function PlacesScreen() {
       )}
       {showing === 'places' ? <PlaceList page={page} /> : <TypeList adding={addingType} onAdded={() => setAddingType(false)} />}
     </ScrollView>
+  );
+}
+
+function AddButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colours } = useApp();
+  return (
+    <Tappable style={styles.add} hitSlop={12} onPress={onPress}>
+      <MaterialCommunityIcons name="plus" size={20} color={colours.accent} />
+      <Text style={{ color: colours.accent, fontSize: 16, fontWeight: '600' }}>{label}</Text>
+    </Tappable>
   );
 }
 
@@ -152,7 +166,7 @@ function PlaceList({ page }: { page: RefObject<Page> }) {
         />
       )}
       {places.length === 0 && (
-        <Text style={{ color: colours.muted }}>No places yet. Search on the map, or hold down on it to drop a pin.</Text>
+        <Text style={{ color: colours.muted }}>No places yet. Tap Add place to search for one, or hold down on the map to drop a pin.</Text>
       )}
       {filtering && shownPlaces.length === 0 && (
         <View style={styles.noMatches}>
@@ -319,5 +333,6 @@ const styles = StyleSheet.create({
   homeIcon: { marginHorizontal: -3 },
   type: { gap: 12 },
   typeColour: { width: 26, height: 26, borderRadius: 13 },
+  titleButtons: { flexDirection: 'row', alignItems: 'center', gap: 22 },
   add: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });
