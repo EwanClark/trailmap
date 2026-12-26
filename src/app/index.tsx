@@ -160,10 +160,7 @@ export default function MapScreen() {
     return { latitude: middle - (latitudeDelta * (bottom - top)) / 2, longitude: (west + east) / 2, latitudeDelta, longitudeDelta };
   }
 
-  // Where the map was last sent for the place you have open
-  const view = useRef(region);
   function showView(newView: Region) {
-    view.current = newView;
     if (goingTo.current) goingTo.current = newView;
     map.current?.animateToRegion(newView, 600);
   }
@@ -173,15 +170,10 @@ export default function MapScreen() {
     if (selected) showView(viewOf([selected], Math.min(CLOSE_UP, region.longitudeDelta)));
   }, [taps]);
 
-  // Then makes room for its station if that's needed, unless you've started moving the map yourself
+  // If you'd get the train there, it goes to the middle of the line to its station instead, with both fitting.
+  // A station that's been looked up before is known straight away, so the map only moves once
   useEffect(() => {
-    if (!station || !selected || movedMap.current) return;
-    const { latitude, longitude, latitudeDelta, longitudeDelta } = view.current;
-    // How far up and across the screen it is, from 0 to 1
-    const up = (station.latitude - latitude) / latitudeDelta + 0.5;
-    const across = (station.longitude - longitude) / longitudeDelta + 0.5;
-    const fits = up > (cardHeight + 40) / screen.height && up < 1 - (insets.top + 80) / screen.height && across > 0.1 && across < 0.9;
-    if (!fits) showView(viewOf([selected, station]));
+    if (station && selected && !movedMap.current) showView(viewOf([selected, station]));
   }, [station, taps]);
 
   function goTo(place: { latitude: number; longitude: number }, size = CLOSE_UP) {

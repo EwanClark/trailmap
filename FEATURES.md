@@ -42,7 +42,7 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 - Dot colour shows the first tag you picked for the place
 - Your home station and home address have their own pins
 - Tapping a place zooms in on it, however far out you are
-- If you'd get the train there, its station shows with a dotted line between them, and the map makes room to fit both
+- If you'd get the train there, its station shows with a dotted line between them, and the map centres on the middle of that line so both fit
 - A go home button, which you can turn off
 - Arrows at the edge point to places off screen, sharing one when they're in the same direction. You can turn these off too
 - Google's own light or dark map, to match the app
