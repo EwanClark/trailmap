@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from 'expo-router';
-import { ReactNode, useCallback, useEffect, useState } from 'react';
+import { ComponentRef, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Tappable } from './Tappable';
@@ -22,6 +22,7 @@ type Props = {
 
 export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLeftEmpty, findNearMe, button, children }: Props) {
   const { colours } = useApp();
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<(Suggestion | FoundPlace)[]>([]);
   const [finding, setFinding] = useState(false);
@@ -93,8 +94,11 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
   return (
     <View style={[styles.box, { backgroundColor: colours.surface, borderColor: colours.line }]}>
       <View style={styles.row}>
-        <MaterialCommunityIcons name="magnify" size={22} color={colours.muted} />
+        <Tappable onPress={() => input.current?.focus()} hitSlop={14} accessibilityLabel="Search">
+          <MaterialCommunityIcons name="magnify" size={22} color={colours.muted} />
+        </Tappable>
         <TextInput
+          ref={input}
           style={[styles.input, { color: colours.text }]}
           placeholder={placeholder}
           autoFocus={autoFocus}
