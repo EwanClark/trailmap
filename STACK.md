@@ -13,9 +13,8 @@
 - **Supabase:** accounts, places and photos
 
 **Where the info comes from**
-- **Google:** search, closest station, trains, bike and drive times
+- **Google:** search, closest stations, bike and drive times
 - **Open-Meteo:** weather
-- **TfL:** where Oyster works
 
 ---
 
@@ -29,10 +28,10 @@
                SUPABASE
         (your account and places)
                    │
-       ┌───────────┼───────────┐
-     GOOGLE    OPEN-METEO     TFL
-     places     weather      Oyster
-     travel
+             ┌─────┴─────┐
+          GOOGLE    OPEN-METEO
+          places     weather
+          travel
 ```
 
 The map itself comes straight from Google. Everything else goes through Supabase, which keeps the private Google key out of the app.
@@ -84,31 +83,21 @@ No signal? It saves on your phone and uploads later.
                    ↓
      ┌─────────────┼─────────────┐
   WEATHER        TRAIN         DRIVE
-  Dry or wet,    Time, plus    Time
-  and why        the ride
+  Dry or wet,    Station,      Time
+  and why        and the ride
 ```
 
 ---
 
-## 5. Finding the train
+## 5. Finding the station
 
 ```
-     Find the closest station
+   Find the two nearest stations
                 ↓
-  Get trains from your home station  ←──────┐
-                ↓                           │
-        Replacement bus?  ── yes ──  Try the next
-                │                   closest station
-                no
+   Work out the ride from each one
                 ↓
-   Add the bike ride to the place
-                ↓
-   Check Oyster and which ticket
-                ↓
-             Show it
+ Show the shorter one, and the other on tap
 ```
-
-If you've picked a station yourself, it starts with that one.
 
 ---
 

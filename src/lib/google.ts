@@ -2,7 +2,8 @@ const URL = 'https://places.googleapis.com/v1';
 const KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ?? '';
 
 export type Suggestion = { id: string; name: string; address: string };
-export type FoundPlace = Suggestion & { latitude: number; longitude: number };
+export type Spot = { latitude: number; longitude: number };
+export type FoundPlace = Suggestion & Spot;
 
 export async function getSuggestions(text: string, onlyStations = false): Promise<Suggestion[]> {
   const response = await fetch(`${URL}/places:autocomplete`, {
@@ -40,7 +41,7 @@ export async function getPlace(suggestion: Suggestion): Promise<FoundPlace> {
 }
 
 // The closest few train stations, nearest first
-export async function getNearbyStations({ latitude, longitude }: { latitude: number; longitude: number }): Promise<FoundPlace[]> {
+export async function getNearbyStations({ latitude, longitude }: Spot, count = 4): Promise<FoundPlace[]> {
   const response = await fetch(`${URL}/places:searchNearby`, {
     method: 'POST',
     headers: {
@@ -50,7 +51,7 @@ export async function getNearbyStations({ latitude, longitude }: { latitude: num
     },
     body: JSON.stringify({
       includedTypes: ['train_station'],
-      maxResultCount: 4,
+      maxResultCount: count,
       rankPreference: 'DISTANCE',
       regionCode: 'GB',
       // 50 km is the furthest Google allows
@@ -69,11 +70,10 @@ export async function getNearbyStations({ latitude, longitude }: { latitude: num
   }));
 }
 
-export type Drive = { minutes: number; miles: number };
-type Spot = { latitude: number; longitude: number };
+export type Route = { minutes: number; miles: number };
 
-// Without live traffic, which costs twice as much. Nothing comes back if you can't drive there
-export async function getDrive(from: Spot, to: Spot): Promise<Drive | null> {
+// Doesn't count live traffic, which costs twice as much. Nothing comes back if there's no way there
+export async function getRoute(from: Spot, to: Spot, travelMode: 'DRIVE' | 'BICYCLE'): Promise<Route | null> {
   const waypoint = ({ latitude, longitude }: Spot) => ({ location: { latLng: { latitude, longitude } } });
   const response = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
     method: 'POST',
@@ -82,15 +82,10 @@ export async function getDrive(from: Spot, to: Spot): Promise<Drive | null> {
       'X-Goog-Api-Key': KEY,
       'X-Goog-FieldMask': 'routes.duration,routes.distanceMeters',
     },
-    body: JSON.stringify({
-      origin: waypoint(from),
-      destination: waypoint(to),
-      travelMode: 'DRIVE',
-      routingPreference: 'TRAFFIC_UNAWARE',
-    }),
+    body: JSON.stringify({ origin: waypoint(from), destination: waypoint(to), travelMode }),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message ?? 'Could not get the drive');
+  if (!response.ok) throw new Error(data.error?.message ?? 'Could not get the route');
 
   const route = data.routes?.[0];
   if (!route) return null;

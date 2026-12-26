@@ -38,9 +38,9 @@ const STEPS = [
 ] as const;
 
 const FEATURES = [
-  { icon: 'map-marker', title: 'Save your places', text: 'Every place you find, on one map', soon: false },
-  { icon: 'weather-pouring', title: 'Know the conditions', text: "Rain and wind, so you know if it's worth going", soon: false },
-  { icon: 'train', title: 'Get there', text: 'Trains from your station, and the ride at the other end', soon: true },
+  { icon: 'map-marker', title: 'Save your places', text: 'Every place you find, on one map' },
+  { icon: 'weather-pouring', title: 'Know the conditions', text: "Rain and wind, so you know if it's worth going" },
+  { icon: 'train', title: 'Get there', text: 'The closest station and the ride from it, or the drive from home' },
 ] as const;
 
 // Shown the first time the app is opened
@@ -133,16 +133,13 @@ export function Welcome() {
   );
 }
 
-function Feature({ icon, title, text, soon }: (typeof FEATURES)[number]) {
+function Feature({ icon, title, text }: (typeof FEATURES)[number]) {
   const { colours } = useApp();
   return (
     <View style={[styles.feature, { backgroundColor: colours.surface, borderColor: colours.line }]}>
       <MaterialCommunityIcons name={icon} size={28} color={colours.accent} />
       <View style={styles.featureText}>
-        <View style={styles.featureTop}>
-          <Text style={[styles.featureTitle, { color: colours.text }]}>{title}</Text>
-          {soon && <Text style={{ color: colours.accent, fontSize: 13, fontWeight: '600' }}>Coming soon</Text>}
-        </View>
+        <Text style={[styles.featureTitle, { color: colours.text }]}>{title}</Text>
         <Text style={{ color: colours.muted, fontSize: 15, lineHeight: 21 }}>{text}</Text>
       </View>
     </View>
@@ -169,8 +166,7 @@ const styles = StyleSheet.create({
   text: { fontSize: 18, lineHeight: 26 },
   feature: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 16, borderWidth: 1 },
   featureText: { flex: 1, gap: 2 },
-  featureTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  featureTitle: { flexShrink: 1, fontSize: 17, fontWeight: '600' },
+  featureTitle: { fontSize: 17, fontWeight: '600' },
   buttons: { flexDirection: 'row', gap: 12 },
   button: { flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 14 },
   next: { flex: 2 },

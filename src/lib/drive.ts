@@ -1,44 +1,15 @@
-import { useEffect, useState } from 'react';
-
-import { Drive, getDrive } from './google';
+import { getRoute } from './google';
+import { useLookup } from './lookup';
 import { Place, useApp } from './store';
 
-// Kept until the app closes, so opening the same place again is instant and free
-const saved = new Map<string, Drive | null>();
-
 // The drive from your home address, or your home station if you haven't added one
-export function useDrive(place: Place) {
+export function useDrive(place: Place, wanted: boolean) {
   const { homeAddress, homeStation } = useApp().settings;
   const home = homeAddress ?? homeStation;
-  const trip = home ? `${home.latitude},${home.longitude} to ${place.latitude},${place.longitude}` : null;
-  const [, setLoadedTrip] = useState<string | null>(null);
-  const [failedTrip, setFailedTrip] = useState<string | null>(null);
-  const [tries, setTries] = useState(0);
-
-  useEffect(() => {
-    if (!home || !trip || saved.has(trip)) return;
-    let cancelled = false;
-    setFailedTrip(null);
-    getDrive(home, place)
-      .then((drive) => {
-        saved.set(trip, drive);
-        if (!cancelled) setLoadedTrip(trip);
-      })
-      .catch(() => {
-        if (!cancelled) setFailedTrip(trip);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [trip, tries]);
-
-  return {
-    from: homeAddress ? 'home' : homeStation ? 'home station' : null,
-    // Undefined until it arrives, and null if you can't drive there
-    drive: trip ? saved.get(trip) : undefined,
-    failed: trip !== null && failedTrip === trip,
-    retry: () => setTries((count) => count + 1),
-  };
+  const key = wanted && home ? `drive ${home.latitude},${home.longitude} to ${place.latitude},${place.longitude}` : null;
+  const { result, failed, retry } = useLookup(key, () => getRoute(home!, place, 'DRIVE'));
+  // The route is null if you can't drive there
+  return { route: result, failed, retry, from: homeAddress ? 'home' : homeStation ? 'home station' : null };
 }
 
 export function formatMinutes(minutes: number) {

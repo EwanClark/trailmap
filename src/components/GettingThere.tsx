@@ -1,84 +1,311 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { ReactNode, useState } from 'react';
+import { LayoutAnimation, Linking, StyleSheet, Text, View } from 'react-native';
 
 import { formatMiles, formatMinutes, useDrive } from '../lib/drive';
-import { Place, useApp } from '../lib/store';
+import type { Route, Spot } from '../lib/google';
+import { useRide } from '../lib/ride';
+import { useStations } from '../lib/stations';
+import { Place, TravelMode, useApp } from '../lib/store';
 import { SummaryLine } from './SummaryLine';
 import { Tappable } from './Tappable';
 
-type Props = ReturnType<typeof useDrive>;
+const MODES = [
+  { id: 'train', name: 'Train' },
+  { id: 'drive', name: 'Drive' },
+  { id: 'ride', name: 'Ride' },
+] as const;
 
-// The short answer, for the small card. Without a home there's nothing to say
-export function DriveSummary({ from, drive, failed }: Props) {
-  if (!from) return null;
-  if (drive) {
-    return <SummaryLine icon="car" title={`${formatMinutes(drive.minutes)} drive`} text={` · ${formatMiles(drive.miles)} from ${from}`} />;
-  }
-  const text = failed ? 'Drive time unavailable' : drive === null ? 'No drive found' : 'Checking the drive...';
-  return <SummaryLine icon="car" text={text} />;
+// Until you choose, anywhere this close to home is a ride. It's in a straight line, so a bit further by road
+const RIDE_MILES = 5;
+// And a station further than this from the place isn't worth getting the train to, in minutes
+const LONGEST_STATION_RIDE = 45;
+// Past this long a drive, in minutes, it doesn't guess the train either
+const LONGEST_TRAIN_DRIVE = 120;
+
+const grow = () => LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity'));
+
+// Straight across the map, so there's nothing to look up. A degree is about 69 miles, and less sideways the further north you are
+function milesBetween(a: Spot, b: Spot) {
+  const up = a.latitude - b.latitude;
+  const across = (a.longitude - b.longitude) * Math.cos((a.latitude * Math.PI) / 180);
+  return Math.hypot(up, across) * 69;
 }
 
-export function GettingThere({ place, from, drive, failed, retry }: Props & { place: Place }) {
-  const { colours } = useApp();
-  const router = useRouter();
-  const muted = { color: colours.muted, fontSize: 14 };
-  const link = { color: colours.accent, fontSize: 14, fontWeight: '600' } as const;
+function guessModes(home: Spot | null | undefined, place: Place): TravelMode[] {
+  return home && milesBetween(home, place) < RIDE_MILES ? ['ride'] : ['train', 'drive'];
+}
 
-  // Leaves out where from, so Google Maps starts from where you are
-  function openDirections() {
-    Linking.openURL(
-      `https://www.google.com/maps/dir/?api=1&destination=${place.latitude},${place.longitude}&travelmode=driving`,
-    );
+// Only looks up the ways you usually get to this place
+export function useTravel(place: Place) {
+  const { homeAddress, homeStation } = useApp().settings;
+  const guessing = !place.travel;
+  let modes = place.travel ?? guessModes(homeAddress ?? homeStation, place);
+  const drive = useDrive(place, modes.includes('drive'));
+
+  // The drive decides if the train is worth looking up, so that waits for it
+  const waiting = guessing && drive.from !== null && drive.route === undefined && !drive.failed;
+  const longDrive = guessing && !!drive.route && drive.route.minutes > LONGEST_TRAIN_DRIVE;
+  const train = useStations(place, modes.includes('train') && !waiting && !longDrive);
+
+  const closest = train.stations?.[0];
+  const noStation = guessing && !!train.stations && (!closest || (closest.ride?.minutes ?? 0) > LONGEST_STATION_RIDE);
+  if (longDrive || noStation) modes = modes.filter((mode) => mode !== 'train');
+
+  // With no train to get, you'd ride the whole way
+  const showRide = modes.includes('ride') || (modes.includes('train') && train.closestIsHome);
+  const ride = useRide(place, showRide);
+  return { modes, showRide, train, drive, ride };
+}
+
+type Travel = ReturnType<typeof useTravel>;
+
+// The short answers, for the small card
+export function TravelSummary({ modes, showRide, train, drive, ride }: Travel) {
+  return (
+    <>
+      {modes.includes('train') && !train.closestIsHome && <TrainSummary {...train} />}
+      {showRide && <RouteSummary icon="bike" name="ride" {...ride} />}
+      {modes.includes('drive') && <RouteSummary icon="car" name="drive" {...drive} />}
+    </>
+  );
+}
+
+function TrainSummary({ stations, failed }: Travel['train']) {
+  if (stations?.length) {
+    const [closest] = stations;
+    const text = closest.ride ? `${formatMinutes(closest.ride.minutes)} ride from station` : 'ride time unavailable';
+    return <SummaryLine icon="train" title={closest.name} text={` · ${text}`} />;
   }
+  const text = failed ? 'Station unavailable' : stations ? 'No station nearby' : 'Finding the closest station...';
+  return <SummaryLine icon="train" text={text} />;
+}
+
+// Without a home there's nothing to say
+function RouteSummary({ icon, name, route, failed, from }: Travel['drive'] & { icon: 'bike' | 'car'; name: string }) {
+  if (!from) return null;
+  if (route) {
+    return <SummaryLine icon={icon} title={`${formatMinutes(route.minutes)} ${name}`} text={` · ${formatMiles(route.miles)} from ${from}`} />;
+  }
+  const text = failed ? `${name === 'ride' ? 'Ride' : 'Drive'} time unavailable` : route === null ? `No ${name} found` : `Checking the ${name}...`;
+  return <SummaryLine icon={icon} text={text} />;
+}
+
+export function GettingThere({ place, modes, showRide, train, drive, ride }: Travel & { place: Place }) {
+  const { colours } = useApp();
+  const spot = `${place.latitude},${place.longitude}`;
 
   return (
     <View style={styles.section}>
       <Text style={[styles.heading, { color: colours.text }]}>Getting there</Text>
-      <View style={[styles.box, { borderColor: colours.line }]}>
-        <View style={styles.row}>
-          <MaterialCommunityIcons name="car" size={24} color={colours.muted} />
+      {modes.includes('train') && <Stations spot={spot} {...train} />}
+      {showRide && (
+        <RouteRow icon="bike" name="ride" {...ride}>
+          <DirectionsButton label="Ride directions" params={{ destination: spot, travelmode: 'bicycling' }} />
+        </RouteRow>
+      )}
+      {modes.includes('drive') && (
+        <RouteRow icon="car" name="drive" note=", without traffic" {...drive}>
+          <DirectionsButton label="Drive directions" params={{ destination: spot, travelmode: 'driving' }} />
+        </RouteRow>
+      )}
+      <ModePicker place={place} modes={modes} />
+    </View>
+  );
+}
+
+function Stations({ spot, stations, closestIsHome, failed, retry }: Travel['train'] & { spot: string }) {
+  const { colours } = useApp();
+  const [showNext, setShowNext] = useState(false);
+  const muted = { color: colours.muted, fontSize: 14 };
+
+  if (!stations?.length) {
+    return (
+      <Box icon="train" title="Train">
+        {failed ? (
+          <TryAgain text="Couldn't find the station." onPress={retry} />
+        ) : (
+          <Text style={muted}>{stations ? 'No station nearby' : 'Finding the closest station...'}</Text>
+        )}
+      </Box>
+    );
+  }
+
+  const [closest, next] = stations;
+  if (closestIsHome) {
+    return (
+      <Box icon="train" title={closest.name}>
+        <Text style={muted}>The closest station is your home station</Text>
+      </Box>
+    );
+  }
+
+  return (
+    <View style={[styles.box, styles.stations, { borderColor: colours.line }]}>
+      <View style={styles.row}>
+        <MaterialCommunityIcons name="train" size={24} color={colours.muted} />
+        <Tappable
+          style={[styles.words, styles.closest]}
+          disabled={!next}
+          accessibilityLabel={next && (showNext ? 'Hide the next closest station' : 'Show the next closest station')}
+          onPress={() => {
+            grow();
+            setShowNext(!showNext);
+          }}>
           <View style={styles.words}>
-            <Text style={[styles.title, { color: colours.text }]}>{drive ? `${formatMinutes(drive.minutes)} drive` : 'Drive'}</Text>
-            {drive && <Text style={muted}>{`${formatMiles(drive.miles)} from ${from}, without traffic`}</Text>}
-            {drive === null && <Text style={muted}>No drive found</Text>}
-            {drive === undefined && from && !failed && <Text style={muted}>Checking the drive...</Text>}
-            {failed && (
-              <Tappable hitSlop={10} onPress={retry}>
-                <Text style={muted}>
-                  Couldn't get the time. <Text style={link}>Try again</Text>
-                </Text>
-              </Tappable>
-            )}
-            {!from && (
-              <Tappable hitSlop={10} onPress={() => router.navigate('/settings')}>
-                <Text style={link}>Add your home address</Text>
-              </Tappable>
+            <Text style={[styles.title, { color: colours.text }]}>{closest.name}</Text>
+            {closest.ride ? (
+              <Text style={muted}>{describeRide(closest.ride)}</Text>
+            ) : (
+              <TryAgain text="Couldn't get the ride time." onPress={retry} />
             )}
           </View>
-          <Tappable style={[styles.button, { backgroundColor: colours.accent }]} onPress={openDirections}>
-            <MaterialCommunityIcons name="directions" size={20} color="#fff" />
-            <Text style={styles.buttonText}>Directions</Text>
-          </Tappable>
+          {next && <MaterialCommunityIcons name={showNext ? 'chevron-up' : 'chevron-down'} size={22} color={colours.muted} />}
+        </Tappable>
+        <TrainButton label="Train directions" to={{ destination: spot }} />
+      </View>
+      {next && showNext && (
+        <View style={[styles.row, styles.next]}>
+          <View style={styles.words}>
+            <Text style={muted}>Next closest</Text>
+            <Text style={[styles.title, { color: colours.text }]}>{next.name}</Text>
+            {next.ride && <Text style={muted}>{describeRide(next.ride, closest.ride)}</Text>}
+          </View>
+          {/* Google picks the station itself, so going to the place would only give the closest one again */}
+          <TrainButton label={`Train to ${next.name}`} to={{ destination: next.name, destination_place_id: next.id }} />
         </View>
-        <View style={[styles.row, styles.second, { borderColor: colours.line }]}>
-          <MaterialCommunityIcons name="train" size={24} color={colours.muted} />
-          <Text style={[styles.words, styles.title, { color: colours.muted }]}>Train</Text>
-          <Text style={muted}>Coming soon</Text>
-        </View>
+      )}
+    </View>
+  );
+}
+
+// The train from your home station, or from where you are if you haven't added one
+function TrainButton({ label, to }: { label: string; to: Record<string, string> }) {
+  const { homeStation } = useApp().settings;
+  const from = homeStation && { origin: homeStation.name, origin_place_id: homeStation.id };
+  return <DirectionsButton label={label} params={{ ...from, ...to, travelmode: 'transit' }} />;
+}
+
+// Opens Google Maps. Without an origin, it starts from where you are
+function DirectionsButton({ label, params }: { label: string; params: Record<string, string> }) {
+  const { colours } = useApp();
+
+  function open() {
+    const query = Object.entries(params).map(([name, value]) => `${name}=${encodeURIComponent(value)}`);
+    Linking.openURL(`https://www.google.com/maps/dir/?api=1&${query.join('&')}`);
+  }
+
+  return (
+    <Tappable style={[styles.button, { backgroundColor: colours.accent }]} accessibilityLabel={label} hitSlop={4} onPress={open}>
+      <MaterialCommunityIcons name="directions" size={22} color="#fff" />
+    </Tappable>
+  );
+}
+
+// With the ride from another station, it also says how much longer this one takes
+function describeRide(ride: Route, other?: Route) {
+  const extra = other ? Math.round(ride.minutes) - Math.round(other.minutes) : 0;
+  const time = `${formatMinutes(ride.minutes)} ride from station`;
+  return extra > 0 ? `${time}\n${formatMinutes(extra)} longer · ${formatMiles(ride.miles)}` : `${time} · ${formatMiles(ride.miles)}`;
+}
+
+type RouteRowProps = Travel['drive'] & { icon: 'bike' | 'car'; name: string; note?: string; children?: ReactNode };
+
+function RouteRow({ icon, name, note = '', route, from, failed, retry, children }: RouteRowProps) {
+  const { colours } = useApp();
+  const router = useRouter();
+  const muted = { color: colours.muted, fontSize: 14 };
+
+  return (
+    <Box icon={icon} title={route ? `${formatMinutes(route.minutes)} ${name}` : `${name[0].toUpperCase()}${name.slice(1)}`} right={children}>
+      {route && <Text style={muted}>{`${formatMiles(route.miles)} from ${from}${note}`}</Text>}
+      {route === null && <Text style={muted}>No {name} found</Text>}
+      {route === undefined && from && !failed && <Text style={muted}>Checking the {name}...</Text>}
+      {failed && <TryAgain text="Couldn't get the time." onPress={retry} />}
+      {!from && (
+        <Tappable hitSlop={10} onPress={() => router.navigate('/settings')}>
+          <Text style={{ color: colours.accent, fontSize: 14, fontWeight: '600' }}>Add your home address</Text>
+        </Tappable>
+      )}
+    </Box>
+  );
+}
+
+function ModePicker({ place, modes }: { place: Place; modes: TravelMode[] }) {
+  const { changePlace, colours } = useApp();
+
+  function toggle(mode: TravelMode) {
+    grow();
+    changePlace(place.id, { travel: modes.includes(mode) ? modes.filter((m) => m !== mode) : [...modes, mode] });
+  }
+
+  return (
+    <View style={styles.picker}>
+      <Text style={{ color: colours.muted, fontSize: 14 }}>How you usually get here</Text>
+      <View style={styles.modes}>
+        {MODES.map(({ id, name }) => {
+          const on = modes.includes(id);
+          return (
+            <Tappable
+              key={id}
+              style={styles.mode}
+              hitSlop={8}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              onPress={() => toggle(id)}>
+              <MaterialCommunityIcons
+                name={on ? 'checkbox-marked' : 'checkbox-blank-outline'}
+                size={20}
+                color={on ? colours.accent : colours.muted}
+              />
+              <Text style={{ color: on ? colours.text : colours.muted, fontSize: 15 }}>{name}</Text>
+            </Tappable>
+          );
+        })}
       </View>
     </View>
+  );
+}
+
+function Box({ icon, title, right, children }: { icon: 'train' | 'bike' | 'car'; title: string; right?: ReactNode; children: ReactNode }) {
+  const { colours } = useApp();
+  return (
+    <View style={[styles.box, { borderColor: colours.line }]}>
+      <MaterialCommunityIcons name={icon} size={24} color={colours.muted} />
+      <View style={styles.words}>
+        <Text style={[styles.title, { color: colours.text }]}>{title}</Text>
+        {children}
+      </View>
+      {right}
+    </View>
+  );
+}
+
+function TryAgain({ text, onPress }: { text: string; onPress: () => void }) {
+  const { colours } = useApp();
+  return (
+    <Tappable hitSlop={10} onPress={onPress}>
+      <Text style={{ color: colours.muted, fontSize: 14 }}>
+        {text} <Text style={{ color: colours.accent, fontWeight: '600' }}>Try again</Text>
+      </Text>
+    </Tappable>
   );
 }
 
 const styles = StyleSheet.create({
   section: { gap: 10 },
   heading: { fontSize: 16, fontWeight: '600' },
-  box: { paddingHorizontal: 14, borderRadius: 16, borderWidth: 1 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  second: { borderTopWidth: 1 },
+  box: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, borderWidth: 1 },
   words: { flex: 1, gap: 2 },
   title: { fontSize: 15, fontWeight: '600' },
-  button: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 9, paddingHorizontal: 14, borderRadius: 20 },
-  buttonText: { color: '#fff', fontSize: 14, fontWeight: '600' },
+  stations: { flexDirection: 'column', alignItems: 'stretch' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  closest: { flexDirection: 'row', alignItems: 'center' },
+  // Lines up with the words above, past the icon
+  next: { paddingLeft: 36 },
+  button: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  picker: { gap: 8, marginTop: 4 },
+  modes: { flexDirection: 'row', gap: 22 },
+  mode: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

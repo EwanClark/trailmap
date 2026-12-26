@@ -7,7 +7,7 @@ For Android and iPhone.
 ## Design rules
 
 1. **The map is the main thing.** It's what opens first and gets the most space. Other tabs are fine when something needs its own page.
-2. **Short answer first, detail on tap.** "Mostly dry" comes before the daily rain. "1h 12m by train" comes before the list of changes.
+2. **Short answer first, detail on tap.** "Mostly dry" comes before the daily rain. The closest station comes before the next one along.
 3. **Everything about a place lives in that place.** Weather, trains, photos and rating are not scattered across the app.
 4. **Anyone can use it first time.** It works like the apps people already know, with the same words, swipes and buttons.
 5. **It feels smooth.** Things follow your finger and never jump or lag.
@@ -53,7 +53,8 @@ Tap a pin and a card slides up. The map stays visible behind it. It's one card: 
 > **Bull Track** · Bike park · ★ 4
 > Windy · 16 mph ↗, gusts 33 mph
 > Mostly dry · 4 mm in 3 days
-> Train 1h 12m + 14 min ride · Drive 48 min
+> Merthyr Tydfil · 12 min ride from station
+> 48 min drive · 32 miles from home
 
 **Pulled up, the full place:**
 1. Photos
@@ -115,20 +116,26 @@ The map and the Places tab share the same filters. They're cleared when the app 
 
 **Home address**
 - Optional, and private to you
-- Drives start from here
-- Adds the ride from home to your station, so train times are door to door
+- Drives and rides start from here
 
 **Train**
-- Uses the closest station to the place, according to Google
-- Shows the journey from your home station: total time, each train and where you change
-- Adds the bike ride from the station to the place
-- No rail replacement buses. If there's one on the way, it uses the next closest station instead
-- You can change the arrival station yourself
-- Says where Oyster works and which ticket to buy
+- Shows which station to travel to, and how long the ride is from there. Trainline does the train times, changes and prices, and does them well
+- Looks at the two nearest stations and shows the one with the shorter ride
+- A small arrow shows the other station and how much longer the ride is, in case there's a replacement bus
+- A button opens the whole journey to the place by public transport in Google Maps, starting from your home station. The one on the other station goes to that station
+- If the closest one is your home station, it says so and gives you the ride from home instead
 
 **Drive**
 - Drive time from your home address, or your home station if you haven't added one. It doesn't count traffic
 - A button opens the directions in Google Maps, starting from where you are and with live traffic
+
+**Ride**
+- Ride time from your home address, or your home station if you haven't added one
+- A button opens the ride in Google Maps, starting from where you are
+
+**How you usually get here**
+- Tick train, drive or ride for each place, and only those show
+- Until you choose, it guesses: ride if it's within about 5 miles of home, otherwise train and drive. If the drive is over 2 hours, or the closest station is over a 45 minute ride from the place, just drive
 
 ### Mates
 - Share places with your mates
@@ -139,6 +146,7 @@ The map and the Places tab share the same filters. They're cleared when the app 
 
 ## Not in the app
 - Importing places. The map starts empty.
+- Train times, changes and tickets. Trainline already does that
 - A ready-made database of trails
 - Maintenance or bike setup advice
 - Visit log, separate ratings for flow or jumps, drainage settings, conditions-coloured pins, "rideable now" filter, backup and restore

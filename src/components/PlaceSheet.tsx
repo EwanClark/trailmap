@@ -14,12 +14,11 @@ import {
   View,
 } from 'react-native';
 
-import { useDrive } from '../lib/drive';
 import { Place, useApp } from '../lib/store';
 import { STAR } from '../lib/theme';
 import { useWeather } from '../lib/weather';
 import { confirmDelete } from './Dialog';
-import { DriveSummary } from './GettingThere';
+import { TravelSummary, useTravel } from './GettingThere';
 import { NameInput } from './NameInput';
 import { PlaceDetails } from './PlaceDetails';
 import { Tappable } from './Tappable';
@@ -41,7 +40,7 @@ type Props = {
 export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeight, topSpace, onClose, onSmallHeight }: Props) {
   const { types, changePlace, deletePlace, typeColour, colours } = useApp();
   const weather = useWeather(place);
-  const drive = useDrive(place);
+  const travel = useTravel(place);
   const height = mapHeight - topSpace;
   // 0 is fully open, 1 is small and 2 is closed. The screen can then change size without the card having to move
   const [position] = useState(() => new Animated.Value(2));
@@ -218,7 +217,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
           </View>
           <View style={styles.summary}>
             <WeatherSummary {...weather} />
-            <DriveSummary {...drive} />
+            <TravelSummary {...travel} />
           </View>
         </Pressable>
 
@@ -231,7 +230,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
           automaticallyAdjustKeyboardInsets
           scrollEventThrottle={16}
           onScroll={(event) => (scrolled.current = event.nativeEvent.contentOffset.y)}>
-          <PlaceDetails key={place.id} place={place} weather={weather} drive={drive} />
+          <PlaceDetails key={place.id} place={place} weather={weather} travel={travel} />
         </ScrollView>
       </Animated.View>
     </View>

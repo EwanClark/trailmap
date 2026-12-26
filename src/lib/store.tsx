@@ -6,7 +6,17 @@ import type { FoundPlace } from './google';
 import { deletePhoto } from './photos';
 import { ACCENTS, getColours, TYPE_COLOURS } from './theme';
 
-export type Place = FoundPlace & { typeIds: string[]; ridden?: boolean; rating?: number; notes?: string; photos?: string[] };
+export type TravelMode = 'train' | 'drive' | 'ride';
+
+export type Place = FoundPlace & {
+  typeIds: string[];
+  ridden?: boolean;
+  rating?: number;
+  notes?: string;
+  photos?: string[];
+  // How you usually get there. Guessed from how far it is until you choose
+  travel?: TravelMode[];
+};
 export type PlaceType = { id: string; name: string; colour: string };
 
 export type Settings = {

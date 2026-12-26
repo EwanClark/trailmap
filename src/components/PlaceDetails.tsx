@@ -2,22 +2,21 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import type { useDrive } from '../lib/drive';
 import { deletePhoto, photoUri, pickPhotos } from '../lib/photos';
 import { OTHER, Place, useApp } from '../lib/store';
 import type { useWeather } from '../lib/weather';
 import { showDialog } from './Dialog';
-import { GettingThere } from './GettingThere';
+import { GettingThere, useTravel } from './GettingThere';
 import { PhotoViewer } from './PhotoViewer';
 import { Stars } from './Stars';
 import { Tappable } from './Tappable';
 import { TypePicker } from './TypePicker';
 import { WeatherDays } from './WeatherInfo';
 
-type Props = { place: Place; weather: ReturnType<typeof useWeather>; drive: ReturnType<typeof useDrive> };
+type Props = { place: Place; weather: ReturnType<typeof useWeather>; travel: ReturnType<typeof useTravel> };
 
 // Everything about a place, shown when its card is open
-export function PlaceDetails({ place, weather, drive }: Props) {
+export function PlaceDetails({ place, weather, travel }: Props) {
   const { changePlace, colours } = useApp();
   const photos = place.photos ?? [];
   const [viewing, setViewing] = useState<number | null>(null);
@@ -93,7 +92,7 @@ export function PlaceDetails({ place, weather, drive }: Props) {
 
       <WeatherDays {...weather} />
 
-      <GettingThere place={place} {...drive} />
+      <GettingThere place={place} {...travel} />
 
       <TextInput
         style={[styles.notes, { color: colours.text, backgroundColor: colours.background, borderColor: colours.line }]}
