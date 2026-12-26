@@ -108,7 +108,7 @@ The map and the Places tab share the same filters. They're cleared when the app 
 - Opening hours, two photos, a short description, the website and whether there's parking, all from Google if it has them. They're saved with the place and refreshed every 3 months. If you remove one of Google's photos, they're left alone after that. Hours don't show for places that are always open
 - One or more tags, so a bike park can also be tagged Uplift. Starting set: bike park, pump track, jumps, trails, urban feature, bike shop, uplift, DJ recommended (good on a dirt jumper), other
 - Ridden or not ridden
-- One star rating
+- One star rating. Tap a star, or slide across them
 
 ### Weather and conditions
 - When it last rained
