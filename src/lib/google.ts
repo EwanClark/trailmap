@@ -1,3 +1,5 @@
+import type { OpenPeriod } from './hours';
+
 const URL = 'https://places.googleapis.com/v1';
 const KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ?? '';
 
@@ -38,6 +40,34 @@ export async function getPlace(suggestion: Suggestion): Promise<FoundPlace> {
   if (!response.ok) throw new Error(data.error?.message ?? 'Could not get that place');
 
   return { ...suggestion, latitude: data.location.latitude, longitude: data.location.longitude };
+}
+
+// Pins you dropped yourself aren't
+export const isOnGoogle = ({ id }: { id: string }) => !id.startsWith('pin-');
+
+export type PlaceInfo = { hours: OpenPeriod[]; parking: boolean; description?: string; website?: string };
+
+// Google doesn't have all of this for every place. The photos are just their names, best first
+export async function getPlaceInfo(id: string): Promise<PlaceInfo & { photos: string[] }> {
+  const fields = 'regularOpeningHours.periods,photos.name,parkingOptions,editorialSummary,websiteUri';
+  const response = await fetch(`${URL}/places/${id}`, {
+    headers: { 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': fields },
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error?.message ?? 'Could not get that place');
+
+  return {
+    hours: data.regularOpeningHours?.periods ?? [],
+    // It lists each kind of parking as true or false
+    parking: Object.values(data.parkingOptions ?? {}).includes(true),
+    description: data.editorialSummary?.text,
+    website: data.websiteUri,
+    photos: (data.photos ?? []).map((photo: any) => photo.name),
+  };
+}
+
+export function googlePhotoUrl(name: string) {
+  return `${URL}/${name}/media?maxWidthPx=1600&key=${KEY}`;
 }
 
 // The closest few train stations, nearest first

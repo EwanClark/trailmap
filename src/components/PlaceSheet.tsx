@@ -15,6 +15,8 @@ import {
 } from 'react-native';
 
 import type { FoundPlace } from '../lib/google';
+import { useGoogleInfo } from '../lib/googleInfo';
+import { describeHours, usefulHours } from '../lib/hours';
 import { Place, useApp } from '../lib/store';
 import { STAR } from '../lib/theme';
 import { useWeather } from '../lib/weather';
@@ -46,6 +48,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
   const { types, changePlace, deletePlace, typeColour, colours } = useApp();
   const weather = useWeather(place);
   const travel = useTravel(place);
+  useGoogleInfo(place);
   const { stations, closestIsHome } = travel.train;
   const station = travel.modes.includes('train') ? stations?.[0] : undefined;
   useEffect(() => {
@@ -65,6 +68,8 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
   const small = height - smallHeight;
   // Google puts the town last, such as "Station Road, Crowthorne"
   const town = place.address.split(', ').pop();
+  const openingHours = usefulHours(place.google?.hours);
+  const hours = openingHours.length ? describeHours(openingHours) : null;
   const typeNames = types.filter((type) => place.typeIds.includes(type.id)).map((type) => type.name);
 
   function moveTo(toValue: number, speed = 0, whenDone?: () => void) {
@@ -205,7 +210,18 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
                   {place.name}
                 </Text>
               )}
-              {!!town && <Text style={[styles.town, { color: colours.muted }]}>{town}</Text>}
+              {!!(town || hours || place.google?.parking) && (
+                <Text numberOfLines={1} style={[styles.town, { color: colours.muted }]}>
+                  {town}
+                  {place.google?.parking && (
+                    <>
+                      {' '}
+                      <MaterialCommunityIcons name="parking" size={15} accessibilityLabel="Has parking" />
+                    </>
+                  )}
+                  {hours && ` · ${hours}`}
+                </Text>
+              )}
               <View style={styles.details}>
                 <View style={[styles.dot, { backgroundColor: typeColour(place.typeIds) }]} />
                 <Text style={[styles.types, { color: colours.muted }]}>

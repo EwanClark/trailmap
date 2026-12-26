@@ -4,6 +4,7 @@ import { useColorScheme } from 'react-native';
 import type { Region } from 'react-native-maps';
 
 import type { FoundPlace } from './google';
+import type { GoogleInfo } from './googleInfo';
 import { clearLookups, loadLookups } from './lookup';
 import { deletePhoto } from './photos';
 import { ACCENTS, getColours, TYPE_COLOURS } from './theme';
@@ -19,6 +20,7 @@ export type Place = FoundPlace & {
   // How you usually get there. Guessed from how far it is until you choose
   travel?: TravelMode[];
   bikes?: Bike[];
+  google?: GoogleInfo;
 };
 export type Bike = 'mountain-bike' | 'full-suspension' | 'dirt-jumper';
 // The app calls these tags, because a place can have as many as you like

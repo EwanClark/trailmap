@@ -13,7 +13,7 @@
 - **Supabase:** accounts, places and photos
 
 **Where the info comes from**
-- **Google:** search, closest stations, bike and drive times
+- **Google:** search, opening hours, photos, parking, descriptions, websites, closest stations, bike and drive times
 - **Open-Meteo:** weather
 
 ---
@@ -115,4 +115,4 @@ YOUR ACCOUNT
  └─ Planned rides
 ```
 
-Weather is looked up fresh when you need it. Stations and travel times are saved on the phone and refreshed every 3 months.
+Weather is looked up fresh when you need it. Everything from Google is saved on the phone and refreshed every 3 months: place details, photos, stations and travel times.

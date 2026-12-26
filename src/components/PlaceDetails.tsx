@@ -2,12 +2,15 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { deletePhoto, photoUri, pickPhotos } from '../lib/photos';
+import { usefulHours } from '../lib/hours';
+import { deletePhoto, isGooglePhoto, photoUri, pickPhotos } from '../lib/photos';
 import { OTHER, Place, useApp } from '../lib/store';
 import type { useWeather } from '../lib/weather';
 import { showDialog } from './Dialog';
 import { GettingThere, useTravel } from './GettingThere';
+import { OpeningHours } from './OpeningHours';
 import { PhotoViewer } from './PhotoViewer';
+import { PlaceLinks } from './PlaceLinks';
 import { Stars } from './Stars';
 import { SuggestedBikes } from './SuggestedBikes';
 import { Tappable } from './Tappable';
@@ -20,6 +23,7 @@ type Props = { place: Place; weather: ReturnType<typeof useWeather>; travel: Ret
 export function PlaceDetails({ place, weather, travel }: Props) {
   const { changePlace, colours } = useApp();
   const photos = place.photos ?? [];
+  const hours = usefulHours(place.google?.hours);
   const [viewing, setViewing] = useState<number | null>(null);
 
   async function addPhotos() {
@@ -34,10 +38,15 @@ export function PlaceDetails({ place, weather, travel }: Props) {
   function confirmRemove(photo: string) {
     showDialog({
       title: 'Remove photo?',
-      message: "It stays in your phone's gallery. It just won't be linked to this place.",
+      message: isGooglePhoto(photo)
+        ? "This one came from Google. It won't be added again."
+        : "It stays in your phone's gallery. It just won't be linked to this place.",
       action: 'Remove',
       onConfirm: () => {
-        changePlace(place.id, { photos: photos.filter((p) => p !== photo) });
+        changePlace(place.id, {
+          photos: photos.filter((p) => p !== photo),
+          google: place.google && { ...place.google, keepPhotos: place.google.keepPhotos || isGooglePhoto(photo) },
+        });
         deletePhoto(photo);
       },
     });
@@ -83,6 +92,14 @@ export function PlaceDetails({ place, weather, travel }: Props) {
       </ScrollView>
 
       {viewing !== null && <PhotoViewer photos={photos} startAt={viewing} onClose={() => setViewing(null)} />}
+
+      {!!place.google?.description && (
+        <Text style={{ color: colours.text, fontSize: 15, lineHeight: 21 }}>{place.google.description}</Text>
+      )}
+
+      {hours.length > 0 && <OpeningHours hours={hours} />}
+
+      <PlaceLinks place={place} />
 
       <TypePicker
         selected={place.typeIds}

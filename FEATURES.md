@@ -53,7 +53,7 @@ Tap a pin and a card slides up. The map stays visible behind it. It's one card: 
 **Small card, the quick look:**
 
 > **Bull Track**
-> Crowborough
+> Crowborough 🅿 · Open until 5pm
 > Bike park · ★ 4
 > Windy · 16 mph ↗, gusts 33 mph
 > Mostly dry · 4 mm in 3 days
@@ -62,9 +62,10 @@ Tap a pin and a card slides up. The map stays visible behind it. It's one card: 
 
 **Pulled up, the full place:**
 1. Photos
-2. Weather and conditions
-3. Getting there
-4. Rating and notes
+2. Short description, opening hours, and buttons for its website and Google Maps
+3. Weather and conditions
+4. Getting there
+5. Rating and notes
 
 Tap a photo to see it full screen, and swipe for the next one. Tap the name to change it. The bin deletes the place, and both work without opening the card first.
 
@@ -101,6 +102,7 @@ The map and the Places tab share the same filters. They're cleared when the app 
 
 ### Places
 - Name, location, notes and photos
+- Opening hours, two photos, a short description, the website and whether there's parking, all from Google if it has them. They're saved with the place and refreshed every 3 months. If you remove one of Google's photos, they're left alone after that. Hours don't show for places that are always open
 - One or more tags, so a bike park can also be tagged Uplift. Starting set: bike park, pump track, jumps, trails, urban feature, bike shop, uplift, other
 - Suggested bike: mountain bike, full suspension mountain bike or dirt jumper. Pick as many as you like
 - Ridden or not ridden
