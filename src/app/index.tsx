@@ -38,7 +38,7 @@ function around({ latitude, longitude }: { latitude: number; longitude: number }
 }
 
 export default function MapScreen() {
-  const { places, shownPlaces, clearFilter, setPlaces, types, settings, changeSettings, lastRegion, colours, typeColour } = useApp();
+  const { places, shownPlaces, clearFilter, setPlaces, types, settings, changeSettings, lastRegion, theme, colours, typeColour } = useApp();
   const { homeStation, homeAddress, openOnMe, openOn, customView, zoomFactor } = settings;
   const home = openOn === 'home' ? homeStation : (homeAddress ?? homeStation);
   // Opening where you left it still needs somewhere for the home button to go, so it uses the custom view if there is one
@@ -72,7 +72,7 @@ export default function MapScreen() {
   const naming = draft?.id.startsWith('pin-') ?? false;
 
   // Google only picks its light or dark map when the map is created, so changing it makes a new map in the same spot
-  const mapStart = useMemo(() => region, [settings.theme]);
+  const mapStart = useMemo(() => region, [theme]);
   const zoom = screen.width ? Math.log2((360 * screen.width) / 256 / region.longitudeDelta) : 0;
   // Names show at one zoom and hide at a slightly lower one, so they can't flicker on and off in between
   const [showNames, setShowNames] = useState(false);
@@ -318,12 +318,12 @@ export default function MapScreen() {
       onLayout={(event) => setScreen(event.nativeEvent.layout)}
       onTouchStart={() => (touched.current = true)}>
       <MapView
-        key={settings.theme}
+        key={theme}
         ref={map}
         style={styles.screen}
         provider={PROVIDER_GOOGLE}
         initialRegion={mapStart}
-        userInterfaceStyle={settings.theme}
+        userInterfaceStyle={theme}
         toolbarEnabled={false}
         showsUserLocation={showMe && !meAt}
         showsMyLocationButton={false}
@@ -355,7 +355,7 @@ export default function MapScreen() {
             scale={scale}
             visible={place === draft || place.id === open?.id || single.get(pinZoom)?.has(place.id) === true}
             showName={showNames}
-            darkMap={settings.theme === 'dark'}
+            darkMap={theme === 'dark'}
             selected={place.id === open?.id}
             onPress={place === draft ? noop : select}
           />
@@ -382,7 +382,7 @@ export default function MapScreen() {
             onOpenGroup={openGroup}
             name={homeStation.name}
             showName={showNames}
-            darkMap={settings.theme === 'dark'}
+            darkMap={theme === 'dark'}
             latitude={homeStation.latitude}
             longitude={homeStation.longitude}
             colour={colours.accent}
@@ -399,7 +399,7 @@ export default function MapScreen() {
             onOpenGroup={openGroup}
             name="Home"
             showName={showNames}
-            darkMap={settings.theme === 'dark'}
+            darkMap={theme === 'dark'}
             latitude={homeAddress.latitude}
             longitude={homeAddress.longitude}
             colour={colours.accent}

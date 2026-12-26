@@ -1,4 +1,11 @@
-export const ACCENTS = ['#2f9e44', '#f76707', '#4c82f7', '#9c5cf0', '#e64980'];
+export const THEMES = [
+  { value: 'device', label: 'Device default' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+] as const;
+
+// The app starts with the first one
+export const ACCENTS = ['#4c82f7', '#2f9e44', '#f76707', '#9c5cf0', '#e64980'];
 
 export const STAR = '#f5a623';
 export const RAIN = '#3d9be9';

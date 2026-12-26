@@ -22,9 +22,9 @@ export default function RootLayout() {
 }
 
 function TabLayout() {
-  const { colours, settings } = useApp();
+  const { colours, settings, theme } = useApp();
   // Makes pop-ups and the keyboard match the app
-  useEffect(() => Appearance.setColorScheme(settings.theme), [settings.theme]);
+  useEffect(() => Appearance.setColorScheme(settings.theme === 'device' ? 'auto' : settings.theme), [settings.theme]);
 
   // Swiping the keyboard away on Android leaves the box selected, so this makes it count as finished
   useEffect(() => {
@@ -71,7 +71,7 @@ function TabLayout() {
         <Welcome />
       )}
       <Dialog />
-      <StatusBar style={settings.theme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
     </>
   );
 }

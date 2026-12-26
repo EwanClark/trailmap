@@ -26,7 +26,7 @@ More can be added when a feature needs one.
 A quick look at what the app does, then a short setup, one thing at a time. Every step can be skipped and changed later in Settings:
 1. Home station
 2. Home address
-3. Dark or light, and a main colour
+3. Dark, light or the same as your phone, and a main colour. It starts with your phone's theme and blue
 4. How to add your first place
 
 ## The screens
@@ -88,7 +88,7 @@ The map and the Places tab share the same filters. They're cleared when the app 
 - Home station and home address, both optional. Search for them, or use your location to find them
 - What the map opens on: your current location, or a set place. Set places are your home station, home address, where you left it, or a custom view you set on the map
 - How zoomed in it opens
-- Dark or light, and a main colour
+- Dark, light or the same as your phone, and a main colour
 - Run the first-time setup again
 - Reset the app, which deletes everything and starts again. It asks first
 

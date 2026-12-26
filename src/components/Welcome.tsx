@@ -4,7 +4,7 @@ import { Animated, BackHandler, ScrollView, StyleSheet, Text, View } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApp } from '../lib/store';
-import { ACCENTS } from '../lib/theme';
+import { ACCENTS, THEMES } from '../lib/theme';
 import { Choices, Swatches } from './Choices';
 import { HomePlace } from './HomePlace';
 import { Tappable } from './Tappable';
@@ -28,7 +28,7 @@ const STEPS = [
   {
     icon: 'palette',
     title: 'Choose your look',
-    text: 'Dark or light, and a main colour. The map changes to match.',
+    text: 'It matches your phone unless you change it. The map changes too.',
   },
   {
     icon: 'map-search',
@@ -100,10 +100,7 @@ export function Welcome() {
           {step === 3 && (
             <>
               <Choices
-                options={[
-                  { value: 'dark', label: 'Dark' },
-                  { value: 'light', label: 'Light' },
-                ]}
+                options={THEMES}
                 value={settings.theme}
                 onChange={(theme) => changeSettings({ theme })}
               />

@@ -10,7 +10,7 @@ import { HomePlace } from '../components/HomePlace';
 import { Tappable } from '../components/Tappable';
 import { askForLocation } from '../lib/location';
 import { NORMAL_ZOOM, Settings, useApp } from '../lib/store';
-import { ACCENTS, DANGER } from '../lib/theme';
+import { ACCENTS, DANGER, THEMES } from '../lib/theme';
 
 const ZOOMS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 
@@ -41,10 +41,7 @@ export default function SettingsScreen() {
 
       <Section title="Appearance">
         <Choices
-          options={[
-            { value: 'dark', label: 'Dark' },
-            { value: 'light', label: 'Light' },
-          ]}
+          options={THEMES}
           value={settings.theme}
           onChange={(theme) => changeSettings({ theme })}
         />

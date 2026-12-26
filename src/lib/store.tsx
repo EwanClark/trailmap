@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+import { useColorScheme } from 'react-native';
 import type { Region } from 'react-native-maps';
 
 import type { FoundPlace } from './google';
@@ -21,7 +22,7 @@ export type PlaceType = { id: string; name: string; colour: string };
 
 export type Settings = {
   welcomed: boolean;
-  theme: 'dark' | 'light';
+  theme: 'device' | 'dark' | 'light';
   accent: string;
   homeStation: FoundPlace | null;
   homeAddress: FoundPlace | null;
@@ -45,7 +46,7 @@ export const NORMAL_ZOOM = 0.06;
 
 const DEFAULT_SETTINGS: Settings = {
   welcomed: false,
-  theme: 'dark',
+  theme: 'device',
   accent: ACCENTS[0],
   homeStation: null,
   homeAddress: null,
@@ -136,6 +137,9 @@ function useStore() {
     setFilter((current) => ({ ...current, typeIds: current.typeIds.filter((id) => types.some((type) => type.id === id)) }));
   }, [types]);
 
+  const deviceTheme = useColorScheme() === 'light' ? 'light' : 'dark';
+  const theme = settings.theme === 'device' ? deviceTheme : settings.theme;
+
   const newTypeColour = TYPE_COLOURS[types.length % TYPE_COLOURS.length];
 
   function addType(name: string) {
@@ -183,7 +187,9 @@ function useStore() {
     settings: { ...settings, openOn: getOpenOn(settings) },
     lastRegion,
     changeSettings: (changes: Partial<Settings>) => setSettings((current) => ({ ...current, ...changes })),
-    colours: getColours(settings.theme, settings.accent),
+    // What it really looks like, so never "device"
+    theme,
+    colours: getColours(theme, settings.accent),
     typeColour: (typeIds: string[]) => types.find((type) => type.id === typeIds[0])?.colour ?? OTHER.colour,
   };
 }
