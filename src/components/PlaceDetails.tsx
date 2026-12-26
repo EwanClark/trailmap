@@ -44,8 +44,6 @@ export function PlaceDetails({ place, weather, travel }: Props) {
 
   return (
     <View style={styles.details}>
-      {place.address !== '' && <Text style={{ color: colours.muted, fontSize: 15 }}>{place.address}</Text>}
-
       <Tappable
         style={[styles.ridden, { borderColor: place.ridden ? colours.accent : colours.line }]}
         onPress={() => changePlace(place.id, { ridden: !place.ridden })}>

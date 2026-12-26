@@ -51,6 +51,8 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
 
   // How far down the card is when it's small
   const small = height - smallHeight;
+  // Google puts the town last, such as "Station Road, Crowthorne"
+  const town = place.address.split(', ').pop();
   const typeNames = types.filter((type) => place.typeIds.includes(type.id)).map((type) => type.name);
 
   function moveTo(toValue: number, speed = 0, whenDone?: () => void) {
@@ -191,6 +193,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
                   {place.name}
                 </Text>
               )}
+              {!!town && <Text style={[styles.town, { color: colours.muted }]}>{town}</Text>}
               <View style={styles.details}>
                 <View style={[styles.dot, { backgroundColor: typeColour(place.typeIds) }]} />
                 <Text style={[styles.types, { color: colours.muted }]}>
@@ -247,6 +250,7 @@ const styles = StyleSheet.create({
   name: { padding: 0, fontSize: 21, fontWeight: '700' },
   // Only as wide as the name, so tapping beside it still opens the card
   nameText: { alignSelf: 'flex-start' },
+  town: { marginTop: 2, fontSize: 15 },
   details: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   types: { flexShrink: 1, fontSize: 15 },

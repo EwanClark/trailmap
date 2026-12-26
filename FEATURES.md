@@ -50,7 +50,9 @@ Tap a pin and a card slides up. The map stays visible behind it. It's one card: 
 
 **Small card, the quick look:**
 
-> **Bull Track** · Bike park · ★ 4
+> **Bull Track**
+> Crowborough
+> Bike park · ★ 4
 > Windy · 16 mph ↗, gusts 33 mph
 > Mostly dry · 4 mm in 3 days
 > Merthyr Tydfil · 12 min ride from station
