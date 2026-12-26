@@ -231,7 +231,7 @@ function RouteRow({ icon, name, note = '', route, from, failed, retry, children 
       {route && <Text style={muted}>{`${formatMiles(route.miles)} from ${from}${note}`}</Text>}
       {route === null && <Text style={muted}>No {name} found</Text>}
       {route === undefined && from && !failed && <Text style={muted}>Checking the {name}...</Text>}
-      {failed && <TryAgain text="Couldn't get the time." onPress={retry} />}
+      {failed && <TryAgain text={`Couldn't get the ${name} time.`} onPress={retry} />}
       {!from && (
         <Tappable hitSlop={10} onPress={() => router.navigate('/settings')}>
           <Text style={{ color: colours.accent, fontSize: 14, fontWeight: '600' }}>Add your home address</Text>

@@ -595,7 +595,7 @@ export default function MapScreen() {
             </View>
             <View style={styles.pinButtons}>
               <Tappable onPress={cancelPin} hitSlop={10}>
-                <Text style={{ color: colours.muted, fontWeight: '600' }}>Cancel</Text>
+                <Text style={{ color: colours.muted, fontSize: 16, fontWeight: '600' }}>Cancel</Text>
               </Tappable>
               <Tappable style={[styles.saveButton, { backgroundColor: colours.accent }]} onPress={dropPin}>
                 <Text style={styles.addText}>Add here</Text>
@@ -614,7 +614,7 @@ export default function MapScreen() {
             ) : (
               <>
                 <Tappable onPress={() => setMode('normal')} hitSlop={10}>
-                  <Text style={{ color: colours.muted, fontWeight: '600' }}>Cancel</Text>
+                  <Text style={{ color: colours.muted, fontSize: 16, fontWeight: '600' }}>Cancel</Text>
                 </Tappable>
                 <Tappable style={[styles.saveButton, { backgroundColor: colours.accent }]} onPress={saveView}>
                   <Text style={styles.addText}>Save</Text>
@@ -646,7 +646,7 @@ export default function MapScreen() {
                 />
               )}
               <Tappable onPress={close} hitSlop={12} accessibilityLabel="Close">
-                <MaterialCommunityIcons name="close" size={22} color={colours.muted} />
+                <MaterialCommunityIcons name="close" size={24} color={colours.muted} />
               </Tappable>
             </View>
             {draft.address !== '' && <Text style={{ color: colours.muted }}>{draft.address}</Text>}
@@ -697,7 +697,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    borderRadius: 20,
+    borderRadius: 24,
     borderWidth: 1,
     paddingVertical: 10,
     paddingHorizontal: 16,
@@ -706,10 +706,10 @@ const styles = StyleSheet.create({
   hint: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pinButtons: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 20 },
   saveButton: { borderRadius: 14, paddingVertical: 10, paddingHorizontal: 18 },
-  card: { borderRadius: 20, borderWidth: 1, padding: 16, gap: 12 },
+  card: { borderRadius: 24, borderWidth: 1, padding: 16, gap: 12 },
   cardTop: { flexDirection: 'row', gap: 12 },
-  cardName: { flex: 1, fontSize: 19, fontWeight: '700' },
+  cardName: { flex: 1, fontSize: 21, fontWeight: '700' },
   nameBox: { padding: 0 },
-  addButton: { borderRadius: 14, paddingVertical: 13, alignItems: 'center' },
+  addButton: { borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
   addText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 });

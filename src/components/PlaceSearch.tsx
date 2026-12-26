@@ -6,6 +6,7 @@ import { BackHandler, Keyboard, StyleSheet, Text, TextInput, View } from 'react-
 import { Tappable } from './Tappable';
 import { FoundPlace, getPlace, getSuggestions, Suggestion } from '../lib/google';
 import { useApp } from '../lib/store';
+import { DANGER } from '../lib/theme';
 
 type Props = {
   placeholder: string;
@@ -44,8 +45,8 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
         if (cancelled) return;
         setResults(found);
         setNoResults(found.length === 0);
-      } catch (e) {
-        if (!cancelled) setError(String(e));
+      } catch {
+        if (!cancelled) setError("Couldn't search. Check your connection and try again.");
       }
     }, 300);
     return () => {
@@ -72,7 +73,7 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
     try {
       const found = await findNearMe!();
       setResults(found);
-      if (found.length === 0) setError("Nothing found nearby. Try searching instead.");
+      if (found.length === 0) setError('Nothing found nearby. Try searching instead.');
       Keyboard.dismiss();
     } catch (e) {
       setError((e as Error).message);
@@ -86,8 +87,8 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
       const place = 'latitude' in suggestion ? suggestion : await getPlace(suggestion);
       setSearch('');
       onPick(place);
-    } catch (e) {
-      setError(String(e));
+    } catch {
+      setError("Couldn't open that place. Check your connection and try again.");
     }
   }
 
@@ -113,14 +114,14 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
         {search === '' && button}
         {search !== '' && (
           <Tappable onPress={() => setSearch('')} hitSlop={12} accessibilityLabel="Clear search">
-            <MaterialCommunityIcons name="close" size={20} color={colours.muted} />
+            <MaterialCommunityIcons name="close" size={22} color={colours.muted} />
           </Tappable>
         )}
       </View>
       {search === '' && children}
       {findNearMe && search === '' && results.length === 0 && (
         <Tappable style={[styles.nearMe, { borderTopColor: colours.line }]} disabled={finding} onPress={findMe}>
-          <MaterialCommunityIcons name="crosshairs-gps" size={20} color={colours.accent} />
+          <MaterialCommunityIcons name="crosshairs-gps" size={22} color={colours.accent} />
           <Text style={{ color: colours.accent, fontWeight: '600' }}>{finding ? 'Finding your location...' : 'Use my location'}</Text>
         </Tappable>
       )}
@@ -140,7 +141,7 @@ const styles = StyleSheet.create({
   box: { borderRadius: 24, borderWidth: 1, overflow: 'hidden' },
   row: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   input: { flex: 1, fontSize: 16 },
-  error: { paddingHorizontal: 16, paddingBottom: 12, color: '#ff6b6b' },
+  error: { paddingHorizontal: 16, paddingBottom: 12, color: DANGER },
   noResults: { paddingHorizontal: 16, paddingBottom: 14 },
   nearMe: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 16, borderTopWidth: 1 },
   result: { paddingVertical: 11, paddingHorizontal: 16, borderTopWidth: 1 },

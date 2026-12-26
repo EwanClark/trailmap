@@ -61,7 +61,7 @@ function describeGround(water: number) {
 function describeRain(rain: number[], ground: string) {
   const threeDays = rain.slice(-72).reduce(add, 0);
   const week = rain.reduce(add, 0);
-  if (week < 0.1) return ground === 'Dry' ? 'no rain in 7 days' : 'rained over a week ago';
+  if (week < 0.1) return ground === 'Dry' ? 'No rain in 7 days' : 'Rained over a week ago';
   // If most of it fell before that, the older rain is why it's still wet
   return threeDays < week / 2 ? `${formatRain(week)} mm in 7 days` : `${formatRain(threeDays)} mm in 3 days`;
 }

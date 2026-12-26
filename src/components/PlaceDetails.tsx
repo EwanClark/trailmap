@@ -160,7 +160,7 @@ function Ridden({ ridden, onChange }: { ridden: boolean; onChange: (ridden: bool
 }
 
 const styles = StyleSheet.create({
-  details: { gap: 18, paddingHorizontal: 18, paddingBottom: 24 },
+  details: { gap: 18, paddingHorizontal: 16, paddingBottom: 24 },
   yours: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   ridden: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 20, borderWidth: 1.5 },
   addPhoto: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 14, borderRadius: 16, borderWidth: 1 },

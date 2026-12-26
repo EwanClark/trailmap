@@ -95,7 +95,7 @@ export function FramePicker({ video, onPick, onClose }: Props) {
         </Tappable>
         <VideoView player={player} style={styles.video} contentFit="contain" nativeControls={false} />
         <View style={styles.controls}>
-          <Text style={styles.hint}>Slide to choose a picture</Text>
+          <Text style={styles.hint}>Slide to choose a photo</Text>
           <DragArea
             style={styles.timeline}
             x={player.duration ? time / player.duration : 0}
@@ -143,6 +143,6 @@ const styles = StyleSheet.create({
   timeline: { height: 26, borderRadius: 13, backgroundColor: '#3a3d42' },
   steps: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16 },
   step: { alignItems: 'center', justifyContent: 'center', borderRadius: 28, backgroundColor: '#3a3d42' },
-  save: { alignItems: 'center', paddingVertical: 14, borderRadius: 16 },
+  save: { alignItems: 'center', paddingVertical: 14, borderRadius: 14 },
   saveText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 });

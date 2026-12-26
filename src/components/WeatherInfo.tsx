@@ -73,7 +73,7 @@ export function WeatherDays({ weather, failed, retry }: Props) {
       )}
       {weather && (
         <Text style={{ color: colours.muted, fontSize: 12 }}>
-          Prediction using Open-Meteo. It might not be accurate.
+          Weather from Open-Meteo. Ground conditions are an estimate.
         </Text>
       )}
     </View>

@@ -41,7 +41,7 @@ export function HomePlace({ kind }: { kind: 'station' | 'address' }) {
         </View>
         {changing && (
           <Tappable style={styles.cancel} onPress={() => setChanging(false)} hitSlop={10}>
-            <Text style={{ color: colours.accent, fontWeight: '600' }}>Cancel</Text>
+            <Text style={{ color: colours.accent, fontSize: 16, fontWeight: '600' }}>Cancel</Text>
           </Tappable>
         )}
       </View>
@@ -53,7 +53,7 @@ export function HomePlace({ kind }: { kind: 'station' | 'address' }) {
       <Tappable style={[styles.row, styles.grow]} hitSlop={10} onPress={() => setChanging(true)}>
         <MaterialCommunityIcons name={isStation ? 'train' : 'home'} size={22} color={colours.accent} />
         <Text style={[styles.grow, styles.name, { color: colours.text }]}>{place.name}</Text>
-        <Text style={{ color: colours.accent, fontWeight: '600' }}>Change</Text>
+        <Text style={{ color: colours.accent, fontSize: 16, fontWeight: '600' }}>Change</Text>
       </Tappable>
       <Tappable onPress={() => confirmRemoveHome(kind, () => change(null))} hitSlop={10} accessibilityLabel={`Remove ${place.name}`}>
         <MaterialCommunityIcons name="trash-can-outline" size={22} color={colours.muted} />

@@ -47,9 +47,13 @@ MAP TAB
  ├─ Add ────────── new place
  └─ Filter ─────── choose which pins show
 
-SETTINGS TAB
- ├─ Home stations
+PLACES TAB
+ ├─ Tap a place ── full place
+ ├─ Add place ──── search on the map
  └─ Tags
+
+SETTINGS TAB
+ └─ Home station and address
 ```
 
 ---

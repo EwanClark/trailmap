@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 4 },
   // The space above the filters slides away with them, so nothing jumps at the end
   filtersArea: { marginTop: -14 },
-  filters: { marginTop: 14, borderRadius: 20, borderWidth: 1 },
+  filters: { marginTop: 14, borderRadius: 24, borderWidth: 1 },
   noMatches: { alignItems: 'center', gap: 12, paddingVertical: 24 },
   sort: { gap: 10, padding: 16, paddingBottom: 0 },
   sortLabel: { fontSize: 15 },

@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   top: { borderTopLeftRadius: 23, borderTopRightRadius: 23, overflow: 'hidden' },
   edge: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)' },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginTop: 10, opacity: 0.5 },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12 },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12 },
   // Big enough to tap easily. The margins keep the icons in line with the name and the card's edge
   buttons: { flexDirection: 'row', margin: -10, marginLeft: 0 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -350,5 +350,5 @@ const styles = StyleSheet.create({
   details: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   types: { flexShrink: 1, fontSize: 15 },
-  summary: { gap: 6, paddingHorizontal: 18, paddingBottom: 18 },
+  summary: { gap: 6, paddingHorizontal: 16, paddingBottom: 18 },
 });

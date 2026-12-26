@@ -17,7 +17,7 @@ export function showDialog(options: Options) {
 export function confirmDelete(place: Place, onDelete: () => void) {
   showDialog({
     title: `Delete ${place.name}?`,
-    message: 'Notes and photos will be deleted. Photos stay in your gallery.',
+    message: 'Its notes and photos will be deleted from Trailmap. Nothing is deleted from your gallery.',
     action: 'Delete',
     onConfirm: onDelete,
   });
@@ -35,7 +35,7 @@ export function confirmRemoveHome(kind: 'station' | 'address', onRemove: () => v
 export function confirmReset(onReset: () => void) {
   showDialog({
     title: 'Reset app?',
-    message: "All your places, notes, photos, tags and settings will be deleted. This can't be undone. Photos stay in your gallery.",
+    message: "All your places, notes, photos, tags and settings will be deleted. This can't be undone. Nothing is deleted from your gallery.",
     action: 'Reset',
     onConfirm: onReset,
   });
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '700' },
   message: { fontSize: 16, lineHeight: 23 },
   buttons: { flexDirection: 'row', gap: 12, marginTop: 12 },
-  button: { flex: 1, alignItems: 'center', paddingVertical: 13, borderRadius: 14 },
+  button: { flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 14 },
   buttonText: { fontSize: 16, fontWeight: '600' },
   danger: { backgroundColor: DANGER },
 });

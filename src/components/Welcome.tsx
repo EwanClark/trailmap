@@ -18,16 +18,16 @@ const STEPS = [
   {
     icon: 'train',
     title: 'Your home station',
-    text: "The map opens here, and the home button brings you back to it. Skip this if you don't use the train.",
+    text: "Shows you the way to places by train, and the map opens here. Skip this if you don't use the train.",
   },
   {
     icon: 'home',
     title: 'Your home address',
-    text: 'Shown on the map with its own pin. You can also add it later in Settings.',
+    text: 'Drive and ride times start from here. You can also add it later in Settings.',
   },
   {
     icon: 'palette',
-    title: 'Choose your look',
+    title: 'Appearance',
     text: 'It matches your phone unless you change it. The map changes too.',
   },
   {
@@ -137,7 +137,7 @@ function Feature({ icon, title, text }: (typeof FEATURES)[number]) {
       <MaterialCommunityIcons name={icon} size={28} color={colours.accent} />
       <View style={styles.featureText}>
         <Text style={[styles.featureTitle, { color: colours.text }]}>{title}</Text>
-        <Text style={{ color: colours.muted, fontSize: 15, lineHeight: 21 }}>{text}</Text>
+        <Text style={{ color: colours.muted, lineHeight: 20 }}>{text}</Text>
       </View>
     </View>
   );
@@ -154,7 +154,7 @@ function SlideIn({ fromLeft, children }: { fromLeft: boolean; children: ReactNod
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: 20, gap: 24 },
+  screen: { flex: 1, paddingHorizontal: 16, gap: 24 },
   bar: { height: 4, borderRadius: 2, overflow: 'hidden' },
   barFill: { flex: 1, transformOrigin: 'left' },
   icon: { width: 68, height: 68, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   text: { fontSize: 18, lineHeight: 26 },
   feature: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 16, borderWidth: 1 },
   featureText: { flex: 1, gap: 2 },
-  featureTitle: { fontSize: 17, fontWeight: '600' },
+  featureTitle: { fontSize: 16, fontWeight: '600' },
   buttons: { flexDirection: 'row', gap: 12 },
   button: { flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 14 },
   next: { flex: 2 },

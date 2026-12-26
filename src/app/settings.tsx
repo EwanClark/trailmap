@@ -9,6 +9,7 @@ import { confirmReset, showDialog } from '../components/Dialog';
 import { HomePlace } from '../components/HomePlace';
 import { NameInput } from '../components/NameInput';
 import { Tappable } from '../components/Tappable';
+import { formatMiles } from '../lib/drive';
 import { askForLocation } from '../lib/location';
 import { NORMAL_ZOOM, Settings, useApp } from '../lib/store';
 import { ACCENTS, DANGER, THEMES } from '../lib/theme';
@@ -185,7 +186,7 @@ function MapOpensOn() {
         <View style={styles.row}>
           <Text style={[styles.label, { color: colours.text }]}>Your saved view</Text>
           <Tappable onPress={setOnMap} hitSlop={12}>
-            <Text style={{ color: colours.accent, fontWeight: '600' }}>Change on map</Text>
+            <Text style={{ color: colours.accent, fontSize: 16, fontWeight: '600' }}>Change on map</Text>
           </Tappable>
         </View>
       )}
@@ -197,15 +198,15 @@ function MapOpensOn() {
 function Zoom() {
   const { settings, changeSettings, colours } = useApp();
   const step = ZOOMS.indexOf(settings.zoomFactor);
-  // A degree across is shorter the further north you are. 52 is roughly the south of England
+  // A degree across is about 69 miles, and less the further north you are. 52 is roughly the south of England
   const latitude = (settings.homeStation ?? settings.homeAddress)?.latitude ?? 52;
-  const km = (NORMAL_ZOOM / settings.zoomFactor) * 111 * Math.cos((latitude * Math.PI) / 180);
+  const miles = (NORMAL_ZOOM / settings.zoomFactor) * 69 * Math.cos((latitude * Math.PI) / 180);
 
   return (
     <View style={styles.row}>
       <View style={styles.label}>
         <Text style={{ color: colours.text, fontSize: 16 }}>Zoom</Text>
-        <Text style={{ color: colours.muted }}>About {km < 3 ? km.toFixed(1) : Math.round(km)} km across</Text>
+        <Text style={{ color: colours.muted }}>About {formatMiles(miles)} across</Text>
       </View>
       <ZoomButton icon="minus" label="Zoom out" disabled={step === 0} onPress={() => changeSettings({ zoomFactor: ZOOMS[step - 1] })} />
       <Text style={[styles.factor, { color: colours.text }]}>{settings.zoomFactor}x</Text>
@@ -248,7 +249,7 @@ const styles = StyleSheet.create({
   label: { flex: 1, fontSize: 16 },
   age: { flex: 1, height: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1, fontSize: 16 },
   factor: { minWidth: 48, textAlign: 'center', fontSize: 16, fontWeight: '600' },
-  setup: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 18, borderWidth: 1 },
+  setup: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 16, borderWidth: 1 },
   setupIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   zoomButton: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });
