@@ -48,26 +48,28 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 - Google's own light or dark map, to match the app
 
 ### 2. Place card
-Tap a pin and a card slides up. The map stays visible behind it. It's one card: drag it up to see everything, down to make it small again, and down once more to close it.
+Tap a pin and a card slides up. The map stays visible behind it. It's one card: drag it up to see everything, down to make it small again, and down once more to close it. The top part always pulls it down, and so does the page once it's scrolled to the top.
 
 **Small card, the quick look:**
 
 > **Bull Track**
 > Crowborough 🅿 · Open until 5pm
 > Bike park · ★ 4
-> Windy · 16 mph ↗, gusts 33 mph
-> Mostly dry · 4 mm in 3 days
-> Merthyr Tydfil · 12 min ride from station
-> 48 min drive · 32 miles from home
+> Windy · Mostly dry
+> 12 min ride from the station · 48 min drive
+
+The numbers behind these, like the wind speed, the rain total and the station's name, are further down the full card. All of this stays at the top while you scroll.
 
 **Pulled up, the full place:**
 1. Photos
-2. Short description, opening hours, and buttons for its website and Google Maps
+2. Short description and opening hours
 3. Weather and conditions
 4. Getting there
 5. Rating and notes
 
-Tap a photo to see it full screen, and swipe for the next one. Tap the name to change it. The bin deletes the place, and both work without opening the card first.
+Add photos from your gallery, or pick a video and slide to the frame you want, with arrows to go back or forward 1 or 10 frames. Only that picture is kept, not the video.
+
+Tap a photo to see it full screen, and swipe for the next one. Hold a photo and drag it to change the order. The main photo is a faded backdrop behind the top of the card: it's the first one until you tap the icon on another. Tap the name to change it. The three dots have its website, Google Maps and delete. These all work without opening the card first.
 
 ### 3. Add a place
 There are three ways in, and all end at the same short form:

@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
-import { LayoutAnimation, PanResponder, StyleSheet, Text, TextInput, View } from 'react-native';
+import { LayoutAnimation, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useApp } from '../lib/store';
 import { TYPE_COLOURS } from '../lib/theme';
 import { Swatches } from './Choices';
+import { DragArea } from './DragArea';
 import { Tappable } from './Tappable';
 
 type Props = { colour: string; onChange: (colour: string) => void };
@@ -136,60 +137,12 @@ function Mixer({ colour, onChange }: Props) {
   );
 }
 
-type DragAreaProps = {
-  style: object[];
-  // Where the thumb is, from 0 to 1
-  x: number;
-  y: number;
-  thumb: string;
-  onDrag: (x: number, y: number) => void;
-  onDone: () => void;
-};
-
-function DragArea({ style, x, y, thumb, onDrag, onDone }: DragAreaProps) {
-  const [size, setSize] = useState({ width: 1, height: 1 });
-  // The dragging is set up once, so it reads the latest values from here
-  const latest = useRef({ size, onDrag, onDone });
-  latest.current = { size, onDrag, onDone };
-  const start = useRef({ x: 0, y: 0 });
-
-  const [responder] = useState(() => {
-    function moveTo(left: number, top: number) {
-      const { width, height } = latest.current.size;
-      const within = (value: number) => Math.min(1, Math.max(0, value));
-      latest.current.onDrag(within(left / width), within(top / height));
-    }
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      // Otherwise the page would scroll instead
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: ({ nativeEvent }) => {
-        start.current = { x: nativeEvent.locationX, y: nativeEvent.locationY };
-        moveTo(start.current.x, start.current.y);
-      },
-      onPanResponderMove: (_, { dx, dy }) => moveTo(start.current.x + dx, start.current.y + dy),
-      onPanResponderRelease: () => latest.current.onDone(),
-      onPanResponderTerminate: () => latest.current.onDone(),
-    });
-  });
-
-  return (
-    <View {...responder.panHandlers} style={style} onLayout={(event) => setSize(event.nativeEvent.layout)}>
-      <View
-        pointerEvents="none"
-        style={[styles.thumb, { backgroundColor: thumb, transform: [{ translateX: x * size.width - 13 }, { translateY: y * size.height - 13 }] }]}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   picker: { gap: 16, paddingBottom: 14 },
   rainbow: { width: 36, height: 36, borderRadius: 18 },
   mixer: { gap: 18 },
   square: { height: 170, borderRadius: 14 },
   hues: { height: 22, borderRadius: 11 },
-  thumb: { position: 'absolute', width: 26, height: 26, borderRadius: 13, borderWidth: 3, borderColor: '#fff', boxShadow: '0 1px 4px rgba(0, 0, 0, 0.5)' },
   hexRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   preview: { width: 32, height: 32, borderRadius: 16 },
   hex: { flex: 1, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, fontSize: 16 },

@@ -30,7 +30,8 @@
         {
           "locationWhenInUsePermission": "Trailmap uses your location to find your home station and address."
         }
-      ]
+      ],
+      "expo-video"
     ]
   }
 }

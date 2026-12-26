@@ -34,7 +34,17 @@ export function useGoogleInfo(place: Place) {
 
     if (photos.length && !place.google?.keepPhotos) {
       const names = await savePhotos(photos.slice(0, PHOTOS));
-      change((current) => ({ photos: [...(current.photos ?? []).filter((name) => !isGooglePhoto(name)), ...names] }));
+      // New ones take the places of the old ones, so your order and main photo stay the same
+      change((current) => {
+        const left = [...names];
+        let { mainPhoto } = current;
+        const swapped = (current.photos ?? []).flatMap((name) => {
+          if (!isGooglePhoto(name)) return name;
+          if (name === current.mainPhoto) mainPhoto = left[0];
+          return left.splice(0, 1);
+        });
+        return { photos: [...swapped, ...left], mainPhoto };
+      });
       place.photos?.filter(isGooglePhoto).forEach(deletePhoto);
     }
     refreshIn(THREE_MONTHS);

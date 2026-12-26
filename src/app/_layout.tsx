@@ -4,6 +4,7 @@ import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Appearance, Keyboard } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Dialog } from '../components/Dialog';
 import { Tappable } from '../components/Tappable';
@@ -15,9 +16,11 @@ export default function RootLayout() {
   if (!fontsLoaded) return null;
 
   return (
-    <StoreProvider>
-      <TabLayout />
-    </StoreProvider>
+    <GestureHandlerRootView>
+      <StoreProvider>
+        <TabLayout />
+      </StoreProvider>
+    </GestureHandlerRootView>
   );
 }
 

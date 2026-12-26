@@ -1,37 +1,67 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { usefulHours } from '../lib/hours';
-import { deletePhoto, isGooglePhoto, photoUri, pickPhotos } from '../lib/photos';
+import { deletePhoto, deletePickedVideo, isFrame, isGooglePhoto, mainPhotoOf, pickPhotos } from '../lib/photos';
 import { OTHER, Place, useApp } from '../lib/store';
 import type { useWeather } from '../lib/weather';
 import { showDialog } from './Dialog';
+import { FramePicker } from './FramePicker';
 import { GettingThere, useTravel } from './GettingThere';
 import { OpeningHours } from './OpeningHours';
+import { PhotoRow } from './PhotoRow';
 import { PhotoViewer } from './PhotoViewer';
-import { PlaceLinks } from './PlaceLinks';
 import { Stars } from './Stars';
 import { Tappable } from './Tappable';
 import { TypePicker } from './TypePicker';
 import { WeatherDays } from './WeatherInfo';
 
-type Props = { place: Place; weather: ReturnType<typeof useWeather>; travel: ReturnType<typeof useTravel> };
+type Props = {
+  place: Place;
+  weather: ReturnType<typeof useWeather>;
+  travel: ReturnType<typeof useTravel>;
+  onDragging: (dragging: boolean) => void;
+};
 
 // Everything about a place, shown when its card is open
-export function PlaceDetails({ place, weather, travel }: Props) {
-  const { changePlace, colours } = useApp();
+export function PlaceDetails({ place, weather, travel, onDragging }: Props) {
+  const { changePlace, setPlaces, colours } = useApp();
   const photos = place.photos ?? [];
   const hours = usefulHours(place.google?.hours);
   const [viewing, setViewing] = useState<number | null>(null);
+  // Videos still waiting for a frame to be picked, one at a time
+  const [videos, setVideos] = useState<string[]>([]);
+
+  // Google's photos can arrive while you're choosing, so this adds to the latest ones
+  function savePhotos(names: string[]) {
+    setPlaces((places) => places.map((p) => (p.id === place.id ? { ...p, photos: [...(p.photos ?? []), ...names] } : p)));
+  }
+
+  // Keeps any that arrived while you were dragging
+  function savePhotoOrder(order: string[]) {
+    setPlaces((places) =>
+      places.map((p) => {
+        if (p.id !== place.id) return p;
+        const latest = p.photos ?? [];
+        return { ...p, photos: [...order.filter((n) => latest.includes(n)), ...latest.filter((n) => !order.includes(n))] };
+      }),
+    );
+  }
 
   async function addPhotos() {
     try {
-      const added = await pickPhotos();
-      if (added.length) changePlace(place.id, { photos: [...photos, ...added] });
+      const picked = await pickPhotos();
+      if (picked.names.length) savePhotos(picked.names);
+      setVideos(picked.videos);
     } catch {
       showDialog({ title: "Couldn't add photo", message: 'Try again, or choose a different one.' });
     }
+  }
+
+  function nextVideo() {
+    deletePickedVideo(videos[0]);
+    setVideos(videos.slice(1));
   }
 
   function confirmRemove(photo: string) {
@@ -39,7 +69,9 @@ export function PlaceDetails({ place, weather, travel }: Props) {
       title: 'Remove photo?',
       message: isGooglePhoto(photo)
         ? "This one came from Google. It won't be added again."
-        : "It stays in your phone's gallery. It just won't be linked to this place.",
+        : isFrame(photo)
+          ? "The video stays in your phone's gallery."
+          : "It stays in your phone's gallery. It just won't be linked to this place.",
       action: 'Remove',
       onConfirm: () => {
         changePlace(place.id, {
@@ -53,42 +85,42 @@ export function PlaceDetails({ place, weather, travel }: Props) {
 
   return (
     <View style={styles.details}>
-      <Tappable
-        style={[styles.ridden, { borderColor: place.ridden ? colours.accent : colours.line }]}
-        onPress={() => changePlace(place.id, { ridden: !place.ridden })}>
-        <MaterialCommunityIcons
-          name={place.ridden ? 'check-circle' : 'circle-outline'}
-          size={22}
-          color={place.ridden ? colours.accent : colours.muted}
-        />
-        <Text style={{ color: place.ridden ? colours.text : colours.muted, fontSize: 16, fontWeight: '600' }}>
-          {place.ridden ? 'Ridden' : 'Mark as ridden'}
-        </Text>
-      </Tappable>
-
-      <View style={styles.rating}>
-        <Text style={{ color: colours.text, fontSize: 16, fontWeight: '600' }}>Your rating</Text>
+      <View style={styles.yours}>
+        <Tappable
+          style={[styles.ridden, { borderColor: place.ridden ? colours.accent : colours.line }]}
+          hitSlop={6}
+          onPress={() => changePlace(place.id, { ridden: !place.ridden })}>
+          <MaterialCommunityIcons
+            name={place.ridden ? 'check-circle' : 'circle-outline'}
+            size={18}
+            color={place.ridden ? colours.accent : colours.muted}
+          />
+          <Text style={{ color: place.ridden ? colours.text : colours.muted, fontSize: 15 }}>
+            {place.ridden ? 'Ridden' : 'Mark as ridden'}
+          </Text>
+        </Tappable>
         <Stars value={place.rating ?? 0} onChange={(rating) => changePlace(place.id, { rating })} />
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos}>
-        {photos.map((photo, index) => (
-          <View key={photo}>
-            <Tappable accessibilityLabel="Open photo" onPress={() => setViewing(index)}>
-              <Image source={{ uri: photoUri(photo) }} style={styles.photo} />
-            </Tappable>
-            <Tappable style={styles.remove} hitSlop={8} accessibilityLabel="Remove photo" onPress={() => confirmRemove(photo)}>
-              <MaterialCommunityIcons name="close" size={16} color="#fff" />
-            </Tappable>
-          </View>
-        ))}
+      <PhotoRow
+        photos={photos}
+        mainPhoto={mainPhotoOf(place)}
+        onChooseMain={(mainPhoto) => changePlace(place.id, { mainPhoto })}
+        onOpen={setViewing}
+        onRemove={confirmRemove}
+        onReorder={savePhotoOrder}
+        onDragging={onDragging}>
         <Tappable
           style={[styles.addPhoto, photos.length > 0 && styles.addPhotoTall, { borderColor: colours.line }]}
           onPress={addPhotos}>
           <MaterialCommunityIcons name="image-plus" size={22} color={colours.accent} />
-          <Text style={{ color: colours.accent, fontWeight: '600' }}>Add photos</Text>
+          <Text style={{ color: colours.accent, fontWeight: '600' }}>Add photo or video</Text>
         </Tappable>
-      </ScrollView>
+      </PhotoRow>
+
+      {videos.length > 0 && (
+        <FramePicker key={videos[0]} video={videos[0]} onPick={(name) => savePhotos([name])} onClose={nextVideo} />
+      )}
 
       {viewing !== null && <PhotoViewer photos={photos} startAt={viewing} onClose={() => setViewing(null)} />}
 
@@ -97,8 +129,6 @@ export function PlaceDetails({ place, weather, travel }: Props) {
       )}
 
       {hours.length > 0 && <OpeningHours hours={hours} />}
-
-      <PlaceLinks place={place} />
 
       <TypePicker
         selected={place.typeIds}
@@ -123,11 +153,8 @@ export function PlaceDetails({ place, weather, travel }: Props) {
 
 const styles = StyleSheet.create({
   details: { gap: 18, paddingHorizontal: 18, paddingBottom: 24 },
-  ridden: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: 16, borderWidth: 1 },
-  rating: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  photos: { flexGrow: 1, gap: 10 },
-  photo: { width: 240, height: 180, borderRadius: 16 },
-  remove: { position: 'absolute', top: 8, right: 8, padding: 5, borderRadius: 13, backgroundColor: 'rgba(0, 0, 0, 0.6)' },
+  yours: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  ridden: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 20, borderWidth: 1.5 },
   addPhoto: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 14, borderRadius: 16, borderWidth: 1 },
   addPhotoTall: { flexGrow: 0, height: 180 },
   notes: { minHeight: 90, padding: 14, borderRadius: 16, borderWidth: 1, fontSize: 16, textAlignVertical: 'top' },

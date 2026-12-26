@@ -17,6 +17,8 @@ export type Place = FoundPlace & {
   rating?: number;
   notes?: string;
   photos?: string[];
+  // The one behind the top of the card. It's the first one until you choose
+  mainPhoto?: string;
   // How you usually get there. Guessed from how far it is until you choose
   travel?: TravelMode[];
   google?: GoogleInfo;

@@ -1,10 +1,12 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from 'expo-router';
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { ComponentRef, memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   BackHandler,
   Keyboard,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   PanResponder,
   Platform,
   Pressable,
@@ -13,17 +15,21 @@ import {
   Text,
   View,
 } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
 import type { FoundPlace } from '../lib/google';
 import { useGoogleInfo } from '../lib/googleInfo';
 import { describeHours, usefulHours } from '../lib/hours';
+import { mainPhotoOf } from '../lib/photos';
 import { Place, useApp } from '../lib/store';
 import { STAR } from '../lib/theme';
 import { useWeather } from '../lib/weather';
+import { Backdrop } from './Backdrop';
 import { confirmDelete } from './Dialog';
 import { TravelSummary, useTravel } from './GettingThere';
 import { NameInput } from './NameInput';
 import { PlaceDetails } from './PlaceDetails';
+import { PlaceMenu } from './PlaceMenu';
 import { Tappable } from './Tappable';
 import { WeatherSummary } from './WeatherInfo';
 
@@ -59,10 +65,14 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
   const height = mapHeight - topSpace;
   // 0 is fully open, 1 is small and 2 is closed. The screen can then change size without the card having to move
   const [position] = useState(() => new Animated.Value(2));
+  // The small card is also the part that stays at the top when it's open
   const [smallHeight, setSmallHeight] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
-  const scrolled = useRef(0);
+  const page = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [atTop, setAtTop] = useState(true);
+  const [scrolled] = useState(() => new Animated.Value(0));
+  const [draggingPhoto, setDraggingPhoto] = useState(false);
 
   // How far down the card is when it's small
   const small = height - smallHeight;
@@ -70,6 +80,9 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
   const town = place.address.split(', ').pop();
   const openingHours = usefulHours(place.google?.hours);
   const hours = openingHours.length ? describeHours(openingHours) : null;
+  const photo = mainPhotoOf(place);
+  // Grey is hard to read on top of a photo
+  const quiet = photo ? colours.text : colours.muted;
   const typeNames = types.filter((type) => place.typeIds.includes(type.id)).map((type) => type.name);
 
   function moveTo(toValue: number, speed = 0, whenDone?: () => void) {
@@ -92,6 +105,8 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
   function shrink(speed = 0) {
     Keyboard.dismiss();
     setIsOpen(false);
+    // So it starts from the top next time
+    page.current?.scrollTo({ y: 0 });
     moveTo(1, speed);
   }
 
@@ -116,46 +131,74 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
   // Start small unless it's from the Places tab, including when a different place is picked
   const measured = smallHeight > 0;
   useEffect(() => {
+    if (measured) onSmallHeight(smallHeight);
+  }, [smallHeight]);
+  useEffect(() => {
     if (!measured) return;
+    page.current?.scrollTo({ y: 0, animated: false });
     if (openedFully) open();
     else shrink();
   }, [place.id, openedFully, measured]);
 
   // Dragging. This is made once, so it reads the latest values from a ref
-  const latest = useRef({ isOpen, small, height, smallHeight, open, shrink, close });
-  latest.current = { isOpen, small, height, smallHeight, open, shrink, close };
+  const latest = useRef({ isOpen, small, height, smallHeight, topSpace, open, shrink, close, draggingPhoto });
+  latest.current = { isOpen, small, height, smallHeight, topSpace, open, shrink, close, draggingPhoto };
   const startedAt = useRef(0);
+
+  function grab() {
+    startedAt.current = latest.current.isOpen ? 0 : latest.current.small;
+    position.stopAnimation((value) => {
+      const { small, smallHeight } = latest.current;
+      startedAt.current = value < 1 ? value * small : small + (value - 1) * smallHeight;
+    });
+  }
+
+  function follow(dy: number) {
+    const { small, smallHeight } = latest.current;
+    const down = Math.max(0, startedAt.current + dy);
+    position.setValue(down < small ? down / small : 1 + (down - small) / smallHeight);
+  }
+
+  function letGo(dy: number, vy: number) {
+    const { isOpen, small, height, open, shrink, close } = latest.current;
+    // Where it would end up if it kept sliding for a moment. A quarter of the way is enough to change size
+    const heading = startedAt.current + dy + vy * 150;
+    if (heading < (isOpen ? small / 4 : (small * 3) / 4)) open(vy);
+    else if (!isOpen && heading > small + (height - small) / 2) close(vy);
+    else shrink(vy);
+  }
+
   const [drag] = useState(() =>
     PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, { dx, dy }) => {
-        if (Math.abs(dy) < 5 || Math.abs(dy) < Math.abs(dx)) return false;
-        // When it's open, dragging up or being partway down the page is just scrolling
-        return !latest.current.isOpen || (dy > 0 && scrolled.current <= 0);
+      onMoveShouldSetPanResponderCapture: ({ nativeEvent }, { dx, dy }) => {
+        const { isOpen, topSpace, smallHeight, draggingPhoto } = latest.current;
+        if (draggingPhoto) return false;
+        // Fingers move a little when they tap, so that isn't a drag yet
+        if (Math.abs(dy) < 10 || Math.abs(dy) < Math.abs(dx)) return false;
+        // When it's open, this is only for the part that stays at the top. The rest has its own below
+        const startedOnTopPart = nativeEvent.pageY - dy < topSpace + smallHeight;
+        return !isOpen || (dy > 0 && startedOnTopPart);
       },
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => {
-        startedAt.current = latest.current.isOpen ? 0 : latest.current.small;
-        position.stopAnimation((value) => {
-          const { small, smallHeight } = latest.current;
-          startedAt.current = value < 1 ? value * small : small + (value - 1) * smallHeight;
-        });
-      },
-      onPanResponderMove: (_, { dy }) => {
-        const { small, smallHeight } = latest.current;
-        const down = Math.max(0, startedAt.current + dy);
-        position.setValue(down < small ? down / small : 1 + (down - small) / smallHeight);
-      },
-      onPanResponderRelease: (_, { dy, vy }) => {
-        const { isOpen, small, height, open, shrink, close } = latest.current;
-        // Where it would end up if it kept sliding for a moment
-        const heading = startedAt.current + dy + vy * 150;
-        if (heading < small / 2) open(vy);
-        else if (!isOpen && heading > small + (height - small) / 2) close(vy);
-        else shrink(vy);
-      },
+      onPanResponderGrant: grab,
+      onPanResponderMove: (_, { dy }) => follow(dy),
+      onPanResponderRelease: (_, { dy, vy }) => letGo(dy, vy),
       onPanResponderTerminate: () => (latest.current.isOpen ? latest.current.open() : latest.current.shrink()),
     }),
   );
+
+  // Pulling down on the page itself, once it's scrolled to the top. The phone's own scrolling would take
+  // the finger before a PanResponder could
+  const pull = usePanGesture({
+    enabled: isOpen && atTop && !draggingPhoto,
+    activeOffsetY: 5,
+    failOffsetY: -5,
+    failOffsetX: [-10, 10],
+    disableReanimated: true,
+    onActivate: grab,
+    onUpdate: ({ translationY }) => follow(translationY),
+    onDeactivate: ({ translationY, velocityY }) => letGo(translationY, velocityY / 1000),
+  });
 
   // Android's back swipe shrinks the card first, then closes it
   useFocusEffect(
@@ -170,6 +213,11 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
   );
 
   const translateY = position.interpolate({ inputRange: [0, 1, 2], outputRange: [0, small, height] });
+  // Fades in as the page goes under the part that stays, and away again as the card shrinks
+  const edge = Animated.multiply(
+    scrolled.interpolate({ inputRange: [0, 24], outputRange: [0, 0.4], extrapolate: 'clamp' }),
+    position.interpolate({ inputRange: [0, 1], outputRange: [1, 0], extrapolate: 'clamp' }),
+  );
   const dim = position.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0], extrapolate: 'clamp' });
 
   return (
@@ -190,11 +238,10 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
           accessibilityLabel={isOpen ? undefined : `See more about ${place.name}`}
           disabled={isOpen}
           onPress={() => open()}
-          onLayout={(event) => {
-            setSmallHeight(event.nativeEvent.layout.height);
-            onSmallHeight(event.nativeEvent.layout.height);
-          }}>
-          <View style={[styles.handle, { backgroundColor: colours.muted }]} />
+          style={styles.top}
+          onLayout={({ nativeEvent }) => setSmallHeight(nativeEvent.layout.height)}>
+          {photo && <Backdrop photo={photo} />}
+          <View style={[styles.handle, { backgroundColor: quiet }]} />
           <View style={styles.header}>
             <View style={styles.grow}>
               {renaming ? (
@@ -211,7 +258,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
                 </Text>
               )}
               {!!(town || hours || place.google?.parking) && (
-                <Text numberOfLines={1} style={[styles.town, { color: colours.muted }]}>
+                <Text numberOfLines={1} style={[styles.town, { color: quiet }]}>
                   {town}
                   {place.google?.parking && (
                     <>
@@ -224,7 +271,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
               )}
               <View style={styles.details}>
                 <View style={[styles.dot, { backgroundColor: typeColour(place.typeIds) }]} />
-                <Text style={[styles.types, { color: colours.muted }]}>
+                <Text style={[styles.types, { color: quiet }]}>
                   {typeNames.join(', ')}
                   {!!place.rating && (
                     <>
@@ -236,15 +283,16 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
                 </Text>
               </View>
             </View>
-            <Tappable
-              onPress={() => confirmDelete(place, slideAwayAndDelete)}
-              hitSlop={8}
-              accessibilityLabel={`Delete ${place.name}`}>
-              <MaterialCommunityIcons name="trash-can-outline" size={22} color={colours.muted} />
-            </Tappable>
-            <Tappable onPress={() => close()} hitSlop={8} accessibilityLabel="Close">
-              <MaterialCommunityIcons name="close" size={24} color={colours.muted} />
-            </Tappable>
+            <View style={styles.buttons}>
+              <PlaceMenu
+                place={place}
+                colour={quiet}
+                onDelete={() => confirmDelete(place, slideAwayAndDelete)}
+              />
+              <Tappable style={styles.close} onPress={() => close()} accessibilityLabel="Close">
+                <MaterialCommunityIcons name="close" size={24} color={quiet} />
+              </Tappable>
+            </View>
           </View>
           <View style={styles.summary}>
             <WeatherSummary {...weather} />
@@ -252,17 +300,26 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
           </View>
         </Pressable>
 
-        <ScrollView
-          scrollEnabled={isOpen}
-          overScrollMode="never"
-          bounces={false}
-          keyboardShouldPersistTaps="handled"
-          // Only iPhones need this. Android shrinks the whole app to fit the keyboard
-          automaticallyAdjustKeyboardInsets
-          scrollEventThrottle={16}
-          onScroll={(event) => (scrolled.current = event.nativeEvent.contentOffset.y)}>
-          <PlaceDetails key={place.id} place={place} weather={weather} travel={travel} />
-        </ScrollView>
+        <View style={styles.grow}>
+          <GestureDetector gesture={pull}>
+            <Animated.ScrollView
+              ref={page}
+              scrollEnabled={isOpen && !draggingPhoto}
+              overScrollMode="never"
+              bounces={false}
+              keyboardShouldPersistTaps="handled"
+              // Only iPhones need this. Android shrinks the whole app to fit the keyboard
+              automaticallyAdjustKeyboardInsets
+              scrollEventThrottle={16}
+              onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrolled } } }], {
+                useNativeDriver: true,
+                listener: ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => setAtTop(nativeEvent.contentOffset.y < 1),
+              })}>
+              <PlaceDetails key={place.id} place={place} weather={weather} travel={travel} onDragging={setDraggingPhoto} />
+            </Animated.ScrollView>
+          </GestureDetector>
+          <Animated.View pointerEvents="none" style={[styles.edge, { backgroundColor: colours.muted, opacity: edge }]} />
+        </View>
       </Animated.View>
     </View>
   );
@@ -272,8 +329,14 @@ const styles = StyleSheet.create({
   area: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   dim: { ...StyleSheet.absoluteFill, backgroundColor: '#000' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0 },
+  // Keeps the photo inside the card's round corners
+  top: { borderTopLeftRadius: 23, borderTopRightRadius: 23, overflow: 'hidden' },
+  edge: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)' },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginTop: 10, opacity: 0.5 },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12 },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12 },
+  // Big enough to tap easily. The margins keep the icons in line with the name and the card's edge
+  buttons: { flexDirection: 'row', margin: -10, marginLeft: 0 },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1 },
   name: { padding: 0, fontSize: 21, fontWeight: '700' },
   // Only as wide as the name, so tapping beside it still opens the card
