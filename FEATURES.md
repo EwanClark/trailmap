@@ -90,6 +90,7 @@ The map and the Places tab share the same filters. They're cleared when the app 
 - How zoomed in it opens
 - Dark or light, and a main colour
 - Run the first-time setup again
+- Reset the app, which deletes everything and starts again. It asks first
 
 ## The features
 

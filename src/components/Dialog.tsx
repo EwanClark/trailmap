@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Place, useApp } from '../lib/store';
+import { DANGER } from '../lib/theme';
 import { Tappable } from './Tappable';
 
 // Without an action it's just a message with an OK button
@@ -28,6 +29,15 @@ export function confirmRemoveHome(kind: 'station' | 'address', onRemove: () => v
     message: 'You can set it again at any time.',
     action: 'Remove',
     onConfirm: onRemove,
+  });
+}
+
+export function confirmReset(onReset: () => void) {
+  showDialog({
+    title: 'Reset app?',
+    message: "All your places, notes, photos, types and settings will be deleted. This can't be undone. Photos stay in your gallery.",
+    action: 'Reset',
+    onConfirm: onReset,
   });
 }
 
@@ -83,5 +93,5 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', gap: 12, marginTop: 12 },
   button: { flex: 1, alignItems: 'center', paddingVertical: 13, borderRadius: 14 },
   buttonText: { fontSize: 16, fontWeight: '600' },
-  danger: { backgroundColor: '#d63939' },
+  danger: { backgroundColor: DANGER },
 });

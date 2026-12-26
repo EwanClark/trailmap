@@ -153,8 +153,20 @@ function useStore() {
     place.photos?.forEach(deletePhoto);
   }
 
+  // Back to how it was when it was first installed, which starts setup again
+  function resetApp() {
+    setPlaces([]);
+    setTypes(DEFAULT_TYPES);
+    setSettings(DEFAULT_SETTINGS);
+    setFilter(NO_FILTER);
+    setLastRegion(null);
+    AsyncStorage.removeItem('lastRegion');
+    places.forEach((place) => place.photos?.forEach(deletePhoto));
+  }
+
   return {
     loaded,
+    resetApp,
     places,
     setPlaces,
     changePlace,

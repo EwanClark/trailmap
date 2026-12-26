@@ -14,3 +14,6 @@ export function getColours(theme: 'dark' | 'light', accent: string) {
   }
   return { background: '#f6f5f2', surface: '#ffffff', text: '#1d1f23', muted: '#6b7078', line: '#e2e2de', accent };
 }
+
+// For anything that deletes
+export const DANGER = '#d63939';

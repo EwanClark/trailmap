@@ -5,17 +5,17 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choices, Swatches } from '../components/Choices';
-import { showDialog } from '../components/Dialog';
+import { confirmReset, showDialog } from '../components/Dialog';
 import { HomePlace } from '../components/HomePlace';
 import { Tappable } from '../components/Tappable';
 import { askForLocation } from '../lib/location';
 import { NORMAL_ZOOM, Settings, useApp } from '../lib/store';
-import { ACCENTS } from '../lib/theme';
+import { ACCENTS, DANGER } from '../lib/theme';
 
 const ZOOMS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
 
 export default function SettingsScreen() {
-  const { settings, changeSettings, colours } = useApp();
+  const { settings, changeSettings, resetApp, colours } = useApp();
   const insets = useSafeAreaInsets();
 
   return (
@@ -51,18 +51,40 @@ export default function SettingsScreen() {
         <Swatches options={ACCENTS} value={settings.accent} onChange={(accent) => changeSettings({ accent })} />
       </Section>
 
-      <Tappable
-        style={[styles.setup, { backgroundColor: colours.surface, borderColor: colours.line }]}
-        onPress={() => changeSettings({ welcomed: false })}>
-        <View style={[styles.setupIcon, { backgroundColor: colours.accent }]}>
-          <MaterialCommunityIcons name="restart" size={22} color="#fff" />
-        </View>
-        <View style={styles.label}>
-          <Text style={{ color: colours.text, fontSize: 16, fontWeight: '600' }}>Run setup again</Text>
-          <Text style={{ color: colours.muted }}>Your places and settings are kept</Text>
-        </View>
-      </Tappable>
+      <View style={styles.section}>
+        <SetupButton
+          icon="restart"
+          colour={colours.accent}
+          title="Run setup again"
+          text="Your places and settings are kept"
+          onPress={() => changeSettings({ welcomed: false })}
+        />
+        <SetupButton
+          icon="trash-can-outline"
+          colour={DANGER}
+          title="Reset app"
+          text="Deletes your places, photos and settings"
+          onPress={() => confirmReset(resetApp)}
+        />
+      </View>
     </ScrollView>
+  );
+}
+
+type SetupButtonProps = { icon: 'restart' | 'trash-can-outline'; colour: string; title: string; text: string; onPress: () => void };
+
+function SetupButton({ icon, colour, title, text, onPress }: SetupButtonProps) {
+  const { colours } = useApp();
+  return (
+    <Tappable style={[styles.setup, { backgroundColor: colours.surface, borderColor: colours.line }]} onPress={onPress}>
+      <View style={[styles.setupIcon, { backgroundColor: colour }]}>
+        <MaterialCommunityIcons name={icon} size={22} color="#fff" />
+      </View>
+      <View style={styles.label}>
+        <Text style={{ color: colours.text, fontSize: 16, fontWeight: '600' }}>{title}</Text>
+        <Text style={{ color: colours.muted }}>{text}</Text>
+      </View>
+    </Tappable>
   );
 }
 
