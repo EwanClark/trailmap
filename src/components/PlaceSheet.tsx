@@ -16,10 +16,12 @@ import {
 
 import { Place, useApp } from '../lib/store';
 import { STAR } from '../lib/theme';
+import { useWeather } from '../lib/weather';
 import { confirmDelete } from './Dialog';
 import { NameInput } from './NameInput';
 import { PlaceDetails } from './PlaceDetails';
 import { Tappable } from './Tappable';
+import { WeatherSummary } from './WeatherInfo';
 
 type Props = {
   place: Place;
@@ -36,6 +38,7 @@ type Props = {
 // One card for a place. It sits small at the bottom of the map and follows your finger up to show everything
 export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeight, topSpace, onClose, onSmallHeight }: Props) {
   const { types, changePlace, deletePlace, typeColour, colours } = useApp();
+  const weather = useWeather(place);
   const height = mapHeight - topSpace;
   // 0 is fully open, 1 is small and 2 is closed. The screen can then change size without the card having to move
   const [position] = useState(() => new Animated.Value(2));
@@ -210,6 +213,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
               <MaterialCommunityIcons name="close" size={24} color={colours.muted} />
             </Tappable>
           </View>
+          <WeatherSummary {...weather} />
         </Pressable>
 
         <ScrollView
@@ -221,7 +225,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
           automaticallyAdjustKeyboardInsets
           scrollEventThrottle={16}
           onScroll={(event) => (scrolled.current = event.nativeEvent.contentOffset.y)}>
-          <PlaceDetails key={place.id} place={place} />
+          <PlaceDetails key={place.id} place={place} weather={weather} />
         </ScrollView>
       </Animated.View>
     </View>
@@ -233,7 +237,7 @@ const styles = StyleSheet.create({
   dim: { ...StyleSheet.absoluteFill, backgroundColor: '#000' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0 },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginTop: 10, opacity: 0.5 },
-  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 18 },
+  header: { flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12 },
   grow: { flex: 1 },
   name: { padding: 0, fontSize: 21, fontWeight: '700' },
   // Only as wide as the name, so tapping beside it still opens the card

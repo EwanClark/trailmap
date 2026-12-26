@@ -18,5 +18,6 @@ Once most of the features are built, go through the whole app and make it look a
 - [ ] Move Google searches to Supabase, so the key isn't inside the app
 - [ ] Handle corrupted saved data, and make search errors clearer (after the Supabase move)
 - [ ] Sort out Google's rules on storing place details
+- [ ] Make the Open-Meteo name under the weather a link, which its licence asks for
 - [ ] Back up places and photos
 - [ ] Replace Expo's placeholder app icons

@@ -4,14 +4,16 @@ import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-nati
 
 import { deletePhoto, photoUri, pickPhotos } from '../lib/photos';
 import { OTHER, Place, useApp } from '../lib/store';
+import type { useWeather } from '../lib/weather';
 import { showDialog } from './Dialog';
 import { PhotoViewer } from './PhotoViewer';
 import { Stars } from './Stars';
 import { Tappable } from './Tappable';
 import { TypePicker } from './TypePicker';
+import { WeatherDays } from './WeatherInfo';
 
 // Everything about a place, shown when its card is open
-export function PlaceDetails({ place }: { place: Place }) {
+export function PlaceDetails({ place, weather }: { place: Place; weather: ReturnType<typeof useWeather> }) {
   const { changePlace, colours } = useApp();
   const photos = place.photos ?? [];
   const [viewing, setViewing] = useState<number | null>(null);
@@ -80,6 +82,13 @@ export function PlaceDetails({ place }: { place: Place }) {
 
       {viewing !== null && <PhotoViewer photos={photos} startAt={viewing} onClose={() => setViewing(null)} />}
 
+      <TypePicker
+        selected={place.typeIds}
+        onChange={(typeIds) => changePlace(place.id, { typeIds: typeIds.length ? typeIds : [OTHER.id] })}
+      />
+
+      <WeatherDays {...weather} />
+
       <TextInput
         style={[styles.notes, { color: colours.text, backgroundColor: colours.background, borderColor: colours.line }]}
         placeholder="Add notes"
@@ -89,27 +98,12 @@ export function PlaceDetails({ place }: { place: Place }) {
         onChangeText={(notes) => changePlace(place.id, { notes })}
       />
 
-      <TypePicker
-        selected={place.typeIds}
-        onChange={(typeIds) => changePlace(place.id, { typeIds: typeIds.length ? typeIds : [OTHER.id] })}
-      />
-
-      {/* Where the weather and travel times will go */}
-      <View style={styles.tiles}>
-        <Tile icon="weather-partly-rainy" title="Weather" />
-        <Tile icon="train" title="Getting there" />
+      {/* Where the travel times will go */}
+      <View style={[styles.gettingThere, { borderColor: colours.line }]}>
+        <MaterialCommunityIcons name="train" size={24} color={colours.muted} />
+        <Text style={[styles.gettingThereTitle, { color: colours.muted }]}>Getting there</Text>
+        <Text style={{ color: colours.muted, fontSize: 13 }}>Coming soon</Text>
       </View>
-    </View>
-  );
-}
-
-function Tile({ icon, title }: { icon: 'weather-partly-rainy' | 'train'; title: string }) {
-  const { colours } = useApp();
-  return (
-    <View style={[styles.tile, { borderColor: colours.line }]}>
-      <MaterialCommunityIcons name={icon} size={24} color={colours.muted} />
-      <Text style={{ color: colours.muted, fontWeight: '600' }}>{title}</Text>
-      <Text style={{ color: colours.muted, fontSize: 13 }}>Coming soon</Text>
     </View>
   );
 }
@@ -124,6 +118,6 @@ const styles = StyleSheet.create({
   addPhoto: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 14, borderRadius: 16, borderWidth: 1 },
   addPhotoTall: { flexGrow: 0, height: 180 },
   notes: { minHeight: 90, padding: 14, borderRadius: 16, borderWidth: 1, fontSize: 16, textAlignVertical: 'top' },
-  tiles: { flexDirection: 'row', gap: 12 },
-  tile: { flex: 1, height: 110, padding: 14, gap: 8, borderRadius: 16, borderWidth: 1 },
+  gettingThere: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, borderWidth: 1 },
+  gettingThereTitle: { flex: 1, fontWeight: '600' },
 });

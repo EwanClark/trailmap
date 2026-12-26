@@ -39,7 +39,7 @@ const STEPS = [
 
 const FEATURES = [
   { icon: 'map-marker', title: 'Save your places', text: 'Every place you find, on one map', soon: false },
-  { icon: 'weather-pouring', title: 'Know the conditions', text: "Recent rain, so you know if it's dry", soon: true },
+  { icon: 'weather-pouring', title: 'Know the conditions', text: "Rain and wind, so you know if it's worth going", soon: false },
   { icon: 'train', title: 'Get there', text: 'Trains from your station, and the ride at the other end', soon: true },
 ] as const;
 
