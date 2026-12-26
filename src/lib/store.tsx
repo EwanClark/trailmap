@@ -42,8 +42,6 @@ export type Settings = {
   zoomFactor: number;
   showHomeButton: boolean;
   showArrows: boolean;
-  // DJ recommended came later, so it's added once to phones that already had the app
-  hasDjTag: boolean;
   // Mine is the order you've dragged them into
   sortBy: 'mine' | 'home' | 'rating' | 'name';
 };
@@ -69,17 +67,11 @@ const DEFAULT_SETTINGS: Settings = {
   zoomFactor: 1,
   showHomeButton: true,
   showArrows: true,
-  hasDjTag: true,
   sortBy: 'mine',
 };
 
 // Always there, so a place can always have a type. This grey shows up in both dark and light
 export const OTHER: PlaceType = { id: 'other', name: 'Other', colour: '#7d858d' };
-
-const UPLIFT: PlaceType = { id: 'uplift', name: 'Uplift', colour: '#0ca678' };
-const DJ_RECOMMENDED: PlaceType = { id: 'dj-recommended', name: 'DJ recommended', colour: '#8d6e63' };
-// These say something about a place, not what it is
-const EXTRAS = [UPLIFT.id, DJ_RECOMMENDED.id];
 
 const DEFAULT_TYPES: PlaceType[] = [
   { id: 'bike-park', name: 'Bike park', colour: '#c92a2a' },
@@ -88,23 +80,10 @@ const DEFAULT_TYPES: PlaceType[] = [
   { id: 'trails', name: 'Trails', colour: '#7048e8' },
   { id: 'urban-feature', name: 'Urban feature', colour: '#e64980' },
   { id: 'bike-shop', name: 'Bike shop', colour: '#f76707' },
-  UPLIFT,
-  DJ_RECOMMENDED,
+  { id: 'uplift', name: 'Uplift', colour: '#0ca678' },
+  { id: 'dj-recommended', name: 'DJ recommended', colour: '#8d6e63' },
   OTHER,
 ];
-
-// Places used to have suggested bikes, and Dirt jumper is a tag now
-function updatePlace({ bikes, ...place }: Place & { bikes?: string[] }): Place {
-  const typeIds = place.typeIds?.length ? place.typeIds : [OTHER.id];
-  return { ...place, typeIds: bikes?.includes('dirt-jumper') ? [...typeIds, DJ_RECOMMENDED.id] : typeIds };
-}
-
-// Bike park and Bike shop changed colour. Any you've picked yourself stay as they are
-function updateColour(type: PlaceType): PlaceType {
-  if (type.id === 'bike-park' && type.colour === '#d9480f') return { ...type, colour: '#c92a2a' };
-  if (type.id === 'bike-shop' && type.colour === '#f59f00') return { ...type, colour: '#f76707' };
-  return type;
-}
 
 // What the map can really open on, in case the chosen one has been removed or never set
 function getOpenOn({ openOn, homeStation, homeAddress, customView }: Settings): Settings['openOn'] {
@@ -133,14 +112,8 @@ function useStore() {
       const [savedPlaces, savedTypes, savedSettings, savedRegion] = await Promise.all(
         ['places', 'types', 'settings', 'lastRegion'].map((key) => AsyncStorage.getItem(key)),
       );
-      if (savedPlaces) {
-        setPlaces(JSON.parse(savedPlaces).map(updatePlace));
-      }
-      if (savedTypes) {
-        const ownTypes = JSON.parse(savedTypes).filter((type: PlaceType) => type.id !== OTHER.id);
-        const hasDjTag = savedSettings && JSON.parse(savedSettings).hasDjTag;
-        setTypes(hasDjTag ? [...ownTypes, OTHER] : [...ownTypes.map(updateColour), DJ_RECOMMENDED, OTHER]);
-      }
+      if (savedPlaces) setPlaces(JSON.parse(savedPlaces));
+      if (savedTypes) setTypes(JSON.parse(savedTypes));
       if (savedSettings) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) });
       if (savedRegion) setLastRegion(JSON.parse(savedRegion));
       await loadLookups();
@@ -234,11 +207,8 @@ function useStore() {
     // What it really looks like, so never "device"
     theme,
     colours: getColours(theme, settings.accent),
-    // The first tag picked colours the pin, but the extras only count if there's nothing else
-    typeColour: (typeIds: string[]) => {
-      const mainId = typeIds.find((id) => !EXTRAS.includes(id)) ?? typeIds[0];
-      return types.find((type) => type.id === mainId)?.colour ?? OTHER.colour;
-    },
+    // The first tag picked colours the pin
+    typeColour: (typeIds: string[]) => types.find((type) => type.id === typeIds[0])?.colour ?? OTHER.colour,
   };
 }
 

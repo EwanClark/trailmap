@@ -39,7 +39,7 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 - Places on top of each other join into one pin with a number; tap it to zoom in and split them up
 - Home always shows, then your station. A small number on the pin says how many others are under it
 - When you're at home or your station, your blue dot moves to the corner of the pin so you can still see what it is
-- Dot colour shows the place's first tag. Uplift and DJ recommended only count if there's no other tag
+- Dot colour shows the first tag you picked for the place
 - Your home station and home address have their own pins
 - Tapping a place zooms in on it, however far out you are
 - If you'd get the train there, its station shows with a dotted line between them, and the map makes room to fit both
