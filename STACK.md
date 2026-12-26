@@ -115,4 +115,4 @@ YOUR ACCOUNT
  └─ Planned rides
 ```
 
-Weather and travel times are looked up fresh when you need them.
+Weather is looked up fresh when you need it. Stations and travel times are saved on the phone and refreshed every 3 months.

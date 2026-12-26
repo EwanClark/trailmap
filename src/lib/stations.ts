@@ -9,7 +9,8 @@ export function useStations(place: Place, wanted: boolean) {
   const { homeStation } = useApp().settings;
   const spot = `${place.latitude},${place.longitude}`;
   const nearest = useLookup(wanted ? `stations near ${spot}` : null, () => getNearbyStations(place, 2));
-  const rides = useLookup(nearest.result ? `station rides to ${spot}` : null, () =>
+  const ids = nearest.result?.map((station) => station.id).join();
+  const rides = useLookup(nearest.result ? `station rides from ${ids} to ${spot}` : null, () =>
     Promise.all(nearest.result!.map((station) => getRoute(station, place, 'BICYCLE'))),
   );
 

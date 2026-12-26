@@ -4,6 +4,7 @@ import { useColorScheme } from 'react-native';
 import type { Region } from 'react-native-maps';
 
 import type { FoundPlace } from './google';
+import { clearLookups, loadLookups } from './lookup';
 import { deletePhoto } from './photos';
 import { ACCENTS, getColours, TYPE_COLOURS } from './theme';
 
@@ -124,6 +125,7 @@ function useStore() {
       }
       if (savedSettings) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) });
       if (savedRegion) setLastRegion(JSON.parse(savedRegion));
+      await loadLookups();
       setLoaded(true);
     }
     load();
@@ -188,6 +190,7 @@ function useStore() {
     setFilter(NO_FILTER);
     setLastRegion(null);
     AsyncStorage.removeItem('lastRegion');
+    clearLookups();
     places.forEach((place) => place.photos?.forEach(deletePhoto));
   }
 
