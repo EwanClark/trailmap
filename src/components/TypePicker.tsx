@@ -7,7 +7,7 @@ import { OTHER, PlaceType, useApp } from '../lib/store';
 
 type Props = { selected: string[]; onChange: (typeIds: string[]) => void };
 
-// The first type picked sets the colour of the pin
+// The tags on a place
 export function TypePicker({ selected, onChange }: Props) {
   const { types, addType, newTypeColour, colours } = useApp();
   const [newName, setNewName] = useState<string | null>(null);
@@ -34,14 +34,14 @@ export function TypePicker({ selected, onChange }: Props) {
       {newName === null ? (
         <Tappable style={[styles.chip, { borderColor: colours.line }]} onPress={() => setNewName('')}>
           <MaterialCommunityIcons name="plus" size={16} color={colours.accent} />
-          <Text style={{ color: colours.accent }}>New type</Text>
+          <Text style={{ color: colours.accent }}>New tag</Text>
         </Tappable>
       ) : (
         <View style={[styles.chip, { borderColor: newTypeColour }]}>
           <View style={[styles.dot, { backgroundColor: newTypeColour }]} />
           <TextInput
             style={[styles.input, { color: colours.text }]}
-            placeholder="New type"
+            placeholder="New tag"
             placeholderTextColor={colours.muted}
             autoFocus
             value={newName}

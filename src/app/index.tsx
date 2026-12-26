@@ -304,7 +304,7 @@ export default function MapScreen() {
   const showCard = mode === 'normal' && !draft && selected !== undefined;
 
   let addLabel = 'Add place';
-  if (draft?.typeIds.length === 0) addLabel = 'Choose a type first';
+  if (draft?.typeIds.length === 0) addLabel = 'Choose a tag first';
   if (draft?.name.trim() === '') addLabel = 'Add a name first';
   const canAdd = addLabel === 'Add place';
 

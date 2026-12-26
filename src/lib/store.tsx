@@ -18,6 +18,7 @@ export type Place = FoundPlace & {
   // How you usually get there. Guessed from how far it is until you choose
   travel?: TravelMode[];
 };
+// The app calls these tags, because a place can have as many as you like
 export type PlaceType = { id: string; name: string; colour: string };
 
 export type Settings = {
@@ -34,6 +35,8 @@ export type Settings = {
   zoomFactor: number;
   showHomeButton: boolean;
   showArrows: boolean;
+  // Urban feature and Uplift came later, so they're added once to phones that already had the app
+  hasNewTags: boolean;
 };
 
 // A place needs any one of the types, and at least the rating. Empty or 0 means it doesn't matter
@@ -56,17 +59,23 @@ const DEFAULT_SETTINGS: Settings = {
   zoomFactor: 1,
   showHomeButton: true,
   showArrows: true,
+  hasNewTags: true,
 };
 
 // Always there, so a place can always have a type. This grey shows up in both dark and light
 export const OTHER: PlaceType = { id: 'other', name: 'Other', colour: '#7d858d' };
+
+const UPLIFT: PlaceType = { id: 'uplift', name: 'Uplift', colour: '#0ca678' };
+const URBAN_FEATURE: PlaceType = { id: 'urban-feature', name: 'Urban feature', colour: '#e64980' };
 
 const DEFAULT_TYPES: PlaceType[] = [
   { id: 'bike-park', name: 'Bike park', colour: '#d9480f' },
   { id: 'pump-track', name: 'Pump track', colour: '#1c7ed6' },
   { id: 'jumps', name: 'Jumps', colour: '#2f9e44' },
   { id: 'trails', name: 'Trails', colour: '#7048e8' },
+  URBAN_FEATURE,
   { id: 'bike-shop', name: 'Bike shop', colour: '#f59f00' },
+  UPLIFT,
   OTHER,
 ];
 
@@ -100,7 +109,14 @@ function useStore() {
       if (savedPlaces) {
         setPlaces(JSON.parse(savedPlaces).map((p: Place) => ({ ...p, typeIds: p.typeIds?.length ? p.typeIds : [OTHER.id] })));
       }
-      if (savedTypes) setTypes([...JSON.parse(savedTypes).filter((type: PlaceType) => type.id !== OTHER.id), OTHER]);
+      if (savedTypes) {
+        const ownTypes = JSON.parse(savedTypes).filter((type: PlaceType) => type.id !== OTHER.id);
+        const hasNewTags = savedSettings && JSON.parse(savedSettings).hasNewTags;
+        const newTags = [URBAN_FEATURE, UPLIFT].filter(
+          (tag) => !hasNewTags && !ownTypes.some((type: PlaceType) => type.name.toLowerCase() === tag.name.toLowerCase()),
+        );
+        setTypes([...ownTypes, ...newTags, OTHER]);
+      }
       if (savedSettings) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) });
       if (savedRegion) setLastRegion(JSON.parse(savedRegion));
       setLoaded(true);
@@ -140,7 +156,9 @@ function useStore() {
   const deviceTheme = useColorScheme() === 'light' ? 'light' : 'dark';
   const theme = settings.theme === 'device' ? deviceTheme : settings.theme;
 
-  const newTypeColour = TYPE_COLOURS[types.length % TYPE_COLOURS.length];
+  // The first colour no other type has, or the least used one
+  const timesUsed = (colour: string) => types.filter((type) => type.colour === colour).length;
+  const newTypeColour = TYPE_COLOURS.reduce((best, colour) => (timesUsed(colour) < timesUsed(best) ? colour : best));
 
   function addType(name: string) {
     const newType = { id: String(Date.now()), name, colour: newTypeColour };
@@ -190,7 +208,11 @@ function useStore() {
     // What it really looks like, so never "device"
     theme,
     colours: getColours(theme, settings.accent),
-    typeColour: (typeIds: string[]) => types.find((type) => type.id === typeIds[0])?.colour ?? OTHER.colour,
+    // The first tag picked colours the pin. Uplift says what a place has, not what it is, so anything else goes first
+    typeColour: (typeIds: string[]) => {
+      const mainId = typeIds.find((id) => id !== UPLIFT.id) ?? typeIds[0];
+      return types.find((type) => type.id === mainId)?.colour ?? OTHER.colour;
+    },
   };
 }
 

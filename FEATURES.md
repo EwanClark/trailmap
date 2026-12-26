@@ -39,7 +39,7 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 - Places on top of each other join into one pin with a number; tap it to zoom in and split them up
 - Home always shows, then your station. A small number on the pin says how many others are under it
 - When you're at home or your station, your blue dot moves to the corner of the pin so you can still see what it is
-- Dot colour shows the type of place
+- Dot colour shows the place's first tag, apart from Uplift, which only counts if it's the only one
 - Your home station and home address have their own pins
 - A go home button, which you can turn off
 - Arrows at the edge point to places off screen, sharing one when they're in the same direction. You can turn these off too
@@ -72,10 +72,10 @@ There are three ways in, and all end at the same short form:
 - **Hold the map:** a pin drops where you hold, and holding somewhere else moves it
 - **Pan and pin:** press the pin button, move the map under a fixed centre pin, then press "Add here"
 
-Only a name and type are needed, and you can add a new type right there. Notes, photos and a rating can wait. A new place starts as **not rated**, not 3 stars.
+Only a name and a tag are needed, and you can add a new tag right there. Notes, photos and a rating can wait. A new place starts as **not rated**, not 3 stars.
 
 ### 4. Filters
-- Type
+- Tags
 - Ridden or not ridden
 - Minimum rating
 
@@ -84,7 +84,7 @@ The map and the Places tab share the same filters. They're cleared when the app 
 ### 5. Places
 - Your home and home station at the top, if you've set them. Tap one to see it on the map
 - A list of everything you've saved. Tap one to open its full card, with the map centred on it behind, or delete it
-- Types: add, rename, recolour, remove. "Other" is always there
+- Tags: add, rename, remove, or tap its colour to change it. Pick a colour, mix your own or type its hex code. A new tag starts with a colour you haven't used yet. "Other" is always there
 
 ### 6. Settings
 - Home station and home address, both optional. Search for them, or use your location to find them
@@ -98,7 +98,7 @@ The map and the Places tab share the same filters. They're cleared when the app 
 
 ### Places
 - Name, location, notes and photos
-- One or more types. Starting set: bike park, pump track, jumps, trails, bike shop, other
+- One or more tags, so a bike park can also be tagged Uplift. Starting set: bike park, pump track, jumps, trails, urban feature, bike shop, uplift, other
 - Ridden or not ridden
 - One star rating
 

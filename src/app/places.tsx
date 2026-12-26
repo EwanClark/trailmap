@@ -1,10 +1,11 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { LayoutAnimation, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Choices, Swatches } from '../components/Choices';
+import { Choices } from '../components/Choices';
+import { ColourPicker } from '../components/ColourPicker';
 import { confirmDelete, confirmRemoveHome, showDialog } from '../components/Dialog';
 import { FilterButton, Filters } from '../components/Filters';
 import { NameInput } from '../components/NameInput';
@@ -12,7 +13,7 @@ import { Tappable } from '../components/Tappable';
 import type { FoundPlace } from '../lib/google';
 import { HOME, STATION } from '../lib/groups';
 import { OTHER, PlaceType, useApp } from '../lib/store';
-import { STAR, TYPE_COLOURS } from '../lib/theme';
+import { STAR } from '../lib/theme';
 
 export default function PlacesScreen() {
   const { places, colours } = useApp();
@@ -32,7 +33,7 @@ export default function PlacesScreen() {
       <Choices
         options={[
           { value: 'places', label: 'My places' },
-          { value: 'types', label: 'Types' },
+          { value: 'types', label: 'Tags' },
         ]}
         value={showing}
         onChange={setShowing}
@@ -131,16 +132,22 @@ function HomeRow({ icon, label, place, onOpen, onRemove }: HomeRowProps) {
 }
 
 function TypeList() {
-  const { places, setPlaces, types, setTypes, newTypeColour, addType, colours } = useApp();
-  const [colouringId, setColouringId] = useState<string | null>(null);
+  const { places, setPlaces, types, setTypes, addType, colours } = useApp();
+  // The one whose colours are showing
+  const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const ownTypes = types.filter((type) => type.id !== OTHER.id);
 
   // Leaving the tab finishes adding a type
   useFocusEffect(useCallback(() => () => setAdding(false), []));
 
+  function toggle(id: string) {
+    LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeInEaseOut', 'opacity'));
+    setOpenId(openId === id ? null : id);
+  }
+
   function change(id: string, changes: Partial<PlaceType>) {
-    setTypes(types.map((type) => (type.id === id ? { ...type, ...changes } : type)));
+    setTypes((current) => current.map((type) => (type.id === id ? { ...type, ...changes } : type)));
   }
 
   function remove(id: string) {
@@ -158,7 +165,7 @@ function TypeList() {
     if (used === 0) return remove(type.id);
     showDialog({
       title: `Delete ${type.name}?`,
-      message: `Used by ${used} ${used === 1 ? 'place' : 'places'}. Places with no other type will change to Other.`,
+      message: `Used by ${used} ${used === 1 ? 'place' : 'places'}. Places with no other tag will change to Other.`,
       action: 'Delete',
       onConfirm: () => remove(type.id),
     });
@@ -169,37 +176,43 @@ function TypeList() {
       {ownTypes.map((type) => (
         <View key={type.id} style={styles.type}>
           <View style={[styles.row, { borderBottomColor: colours.line }]}>
-            <Tappable
-              hitSlop={10}
-              accessibilityLabel={`Change colour of ${type.name}`}
-              style={[styles.typeColour, { backgroundColor: type.colour }]}
-              onPress={() => setColouringId(colouringId === type.id ? null : type.id)}
-            />
+            <Tappable hitSlop={10} accessibilityLabel={`Change colour of ${type.name}`} onPress={() => toggle(type.id)}>
+              <View style={[styles.typeColour, { backgroundColor: type.colour }]} />
+            </Tappable>
             <NameInput name={type.name} onChange={(name) => change(type.id, { name })} style={[styles.grow, styles.name]} />
+            <Tappable hitSlop={10} accessibilityLabel={`Colours for ${type.name}`} onPress={() => toggle(type.id)}>
+              <MaterialCommunityIcons name={openId === type.id ? 'chevron-up' : 'chevron-down'} size={24} color={colours.muted} />
+            </Tappable>
             <DeleteButton label={`Delete ${type.name}`} onPress={() => confirmDeleteType(type)} />
           </View>
-          {colouringId === type.id && (
-            <Swatches options={TYPE_COLOURS} value={type.colour} onChange={(colour) => change(type.id, { colour })} />
-          )}
+          {openId === type.id && <ColourPicker colour={type.colour} onChange={(colour) => change(type.id, { colour })} />}
         </View>
       ))}
-      {adding && <NewType colour={newTypeColour} onAdd={addType} onDone={() => setAdding(false)} />}
+      {adding && (
+        // Once it has a name, its colours open
+        <NewType onAdd={(name) => setOpenId(addType(name))} onDone={() => setAdding(false)} />
+      )}
       <View style={[styles.row, { borderBottomColor: colours.line }]}>
         <View style={[styles.typeColour, { backgroundColor: OTHER.colour }]} />
         <Text style={[styles.grow, styles.name, { color: colours.text }]}>{OTHER.name}</Text>
         <MaterialCommunityIcons name="lock-outline" size={22} color={colours.muted} accessibilityLabel="Can't be deleted" />
       </View>
       {!adding && (
-        <Tappable style={[styles.add, { borderColor: colours.line }]} onPress={() => setAdding(true)}>
-          <Text style={{ color: colours.accent, fontWeight: '600' }}>Add type</Text>
+        <Tappable
+          style={[styles.add, { borderColor: colours.line }]}
+          onPress={() => {
+            setOpenId(null);
+            setAdding(true);
+          }}>
+          <Text style={{ color: colours.accent, fontWeight: '600' }}>Add tag</Text>
         </Tappable>
       )}
     </>
   );
 }
 
-function NewType({ colour, onAdd, onDone }: { colour: string; onAdd: (name: string) => void; onDone: () => void }) {
-  const { colours } = useApp();
+function NewType({ onAdd, onDone }: { onAdd: (name: string) => void; onDone: () => void }) {
+  const { newTypeColour, colours } = useApp();
   const name = useRef('');
 
   // Saved when this row goes away, however that happens. With no name, nothing is added
@@ -211,10 +224,10 @@ function NewType({ colour, onAdd, onDone }: { colour: string; onAdd: (name: stri
 
   return (
     <View style={[styles.row, { borderBottomColor: colours.line }]}>
-      <View style={[styles.typeColour, { backgroundColor: colour }]} />
+      <View style={[styles.typeColour, { backgroundColor: newTypeColour }]} />
       <TextInput
         style={[styles.grow, styles.name, { color: colours.text }]}
-        placeholder="New type"
+        placeholder="New tag"
         placeholderTextColor={colours.muted}
         autoFocus
         onChangeText={(text) => (name.current = text)}

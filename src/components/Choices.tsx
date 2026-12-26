@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Tappable } from './Tappable';
@@ -28,9 +29,9 @@ export function Choices<T extends string>({ options, value, onChange }: ChoicesP
   );
 }
 
-type SwatchesProps = { options: string[]; value: string; onChange: (colour: string) => void };
+type SwatchesProps = { options: string[]; value: string; onChange: (colour: string) => void; children?: ReactNode };
 
-export function Swatches({ options, value, onChange }: SwatchesProps) {
+export function Swatches({ options, value, onChange, children }: SwatchesProps) {
   const { colours } = useApp();
   return (
     <View style={styles.swatches}>
@@ -42,6 +43,7 @@ export function Swatches({ options, value, onChange }: SwatchesProps) {
           onPress={() => onChange(colour)}
         />
       ))}
+      {children}
     </View>
   );
 }

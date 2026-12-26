@@ -35,7 +35,7 @@ export function confirmRemoveHome(kind: 'station' | 'address', onRemove: () => v
 export function confirmReset(onReset: () => void) {
   showDialog({
     title: 'Reset app?',
-    message: "All your places, notes, photos, types and settings will be deleted. This can't be undone. Photos stay in your gallery.",
+    message: "All your places, notes, photos, tags and settings will be deleted. This can't be undone. Photos stay in your gallery.",
     action: 'Reset',
     onConfirm: onReset,
   });

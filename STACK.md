@@ -48,7 +48,7 @@ MAP TAB
 
 SETTINGS TAB
  ├─ Home stations
- └─ Place types
+ └─ Tags
 ```
 
 ---
@@ -62,7 +62,7 @@ SETTINGS TAB
         │                      │
         └──────────┬───────────┘
                    ↓
-            Name and type
+            Name and tag
                    ↓
                  Save
                    ↓
@@ -78,7 +78,7 @@ No signal? It saves on your phone and uploads later.
 ```
                Tap a pin
                    ↓
-        Name, type, rating show
+        Name, tags, rating show
              straight away
                    ↓
      ┌─────────────┼─────────────┐
@@ -107,11 +107,11 @@ No signal? It saves on your phone and uploads later.
 YOUR ACCOUNT
  ├─ Places
  │   ├─ name, location, notes
- │   ├─ types, rating, ridden or not
+ │   ├─ tags, rating, ridden or not
  │   ├─ photos
  │   └─ mates it's shared with
  ├─ Home stations
- ├─ Place types
+ ├─ Tags
  └─ Planned rides
 ```
 

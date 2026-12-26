@@ -33,7 +33,7 @@ const STEPS = [
   {
     icon: 'map-search',
     title: 'Add your first place',
-    text: 'Search at the top of the map, or hold down on the map to drop a pin. Then choose a type.',
+    text: 'Search at the top of the map, or hold down on the map to drop a pin. Then choose a tag.',
   },
 ] as const;
 
