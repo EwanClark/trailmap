@@ -8,9 +8,11 @@
     "scheme": "trailmap",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.ewanclark.trailmap",
       "supportsTablet": true
     },
     "android": {
+      "package": "com.ewanclark.trailmap",
       "adaptiveIcon": {
         "backgroundColor": "#17191d",
         "foregroundImage": "./assets/android-icon-foreground.png",
