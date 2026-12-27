@@ -13,6 +13,9 @@
 **Your data**
 - **Supabase:** accounts, places and photos
 
+**Keeping the Google key private**
+- **Vercel:** a small server that asks Google for the app. Its code is in `server`
+
 **Where the info comes from**
 - **Google:** search, opening hours, photos, parking, descriptions, websites, closest stations, bike and drive times
 - **Open-Meteo:** weather
@@ -26,16 +29,14 @@
                    │
              TRAILMAP APP
                    │
-               SUPABASE
-        (your account and places)
-                   │
-             ┌─────┴─────┐
-          GOOGLE    OPEN-METEO
-          places     weather
-          travel
+      ┌────────────┼────────────┐
+  SUPABASE       VERCEL     OPEN-METEO
+your account       │         weather
+ and places      GOOGLE
+             places, travel
 ```
 
-The map itself comes straight from Google. Everything else goes through Supabase, which keeps the private Google key out of the app.
+The map itself comes straight from Google. Everything else from Google goes through Vercel, which keeps the private Google key out of the app.
 
 ---
 

@@ -1,24 +1,26 @@
 import type { OpenPeriod } from './hours';
 
-const URL = 'https://places.googleapis.com/v1';
-const KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ?? '';
+// Our own server, which asks Google. The code for it is in the server folder
+const SERVER = 'https://trailmap-server.vercel.app/api/google';
 
 export type Suggestion = { id: string; name: string; address: string };
 export type Spot = { latitude: number; longitude: number };
 export type FoundPlace = Suggestion & Spot;
 
-export async function getSuggestions(text: string, onlyStations = false): Promise<Suggestion[]> {
-  const response = await fetch(`${URL}/places:autocomplete`, {
+async function askGoogle(question: object) {
+  const response = await fetch(SERVER, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': KEY },
-    body: JSON.stringify({
-      input: text,
-      regionCode: 'GB',
-      ...(onlyStations && { includedPrimaryTypes: ['train_station', 'transit_station'] }),
-    }),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(question),
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message ?? 'Search failed');
+  // Vercel's speed limit doesn't answer in the usual format
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error?.message ?? 'Search failed. Try again in a minute.');
+  return data;
+}
+
+export async function getSuggestions(text: string, onlyStations = false): Promise<Suggestion[]> {
+  const data = await askGoogle({ ask: 'search', text, onlyStations });
 
   return (data.suggestions ?? [])
     .filter((suggestion: any) => suggestion.placePrediction)
@@ -33,11 +35,7 @@ export async function getSuggestions(text: string, onlyStations = false): Promis
 
 // Suggestions don't include the location, so it's looked up once one is picked
 export async function getPlace(suggestion: Suggestion): Promise<FoundPlace> {
-  const response = await fetch(`${URL}/places/${suggestion.id}`, {
-    headers: { 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': 'location' },
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message ?? 'Could not get that place');
+  const data = await askGoogle({ ask: 'location', id: suggestion.id });
 
   return { ...suggestion, latitude: data.location.latitude, longitude: data.location.longitude };
 }
@@ -49,12 +47,7 @@ export type PlaceInfo = { hours: OpenPeriod[]; parking: boolean; description?: s
 
 // Google doesn't have all of this for every place. The photos are just their names, best first
 export async function getPlaceInfo(id: string): Promise<PlaceInfo & { photos: string[] }> {
-  const fields = 'regularOpeningHours.periods,photos.name,parkingOptions,editorialSummary,websiteUri';
-  const response = await fetch(`${URL}/places/${id}`, {
-    headers: { 'X-Goog-Api-Key': KEY, 'X-Goog-FieldMask': fields },
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message ?? 'Could not get that place');
+  const data = await askGoogle({ ask: 'info', id });
 
   return {
     hours: data.regularOpeningHours?.periods ?? [],
@@ -67,29 +60,12 @@ export async function getPlaceInfo(id: string): Promise<PlaceInfo & { photos: st
 }
 
 export function googlePhotoUrl(name: string) {
-  return `${URL}/${name}/media?maxWidthPx=1600&key=${KEY}`;
+  return `${SERVER}?photo=${encodeURIComponent(name)}`;
 }
 
 // The closest few train stations, nearest first
 export async function getNearbyStations({ latitude, longitude }: Spot, count = 4): Promise<FoundPlace[]> {
-  const response = await fetch(`${URL}/places:searchNearby`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Goog-Api-Key': KEY,
-      'X-Goog-FieldMask': 'places.id,places.displayName,places.shortFormattedAddress,places.location',
-    },
-    body: JSON.stringify({
-      includedTypes: ['train_station'],
-      maxResultCount: count,
-      rankPreference: 'DISTANCE',
-      regionCode: 'GB',
-      // 50 km is the furthest Google allows
-      locationRestriction: { circle: { center: { latitude, longitude }, radius: 50000 } },
-    }),
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message ?? 'Search failed');
+  const data = await askGoogle({ ask: 'stations', near: { latitude, longitude }, count });
 
   return (data.places ?? []).map((place: any) => ({
     id: place.id,
@@ -104,18 +80,8 @@ export type Route = { minutes: number; miles: number };
 
 // Doesn't count live traffic, which costs twice as much. Nothing comes back if there's no way there
 export async function getRoute(from: Spot, to: Spot, travelMode: 'DRIVE' | 'BICYCLE'): Promise<Route | null> {
-  const waypoint = ({ latitude, longitude }: Spot) => ({ location: { latLng: { latitude, longitude } } });
-  const response = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Goog-Api-Key': KEY,
-      'X-Goog-FieldMask': 'routes.duration,routes.distanceMeters',
-    },
-    body: JSON.stringify({ origin: waypoint(from), destination: waypoint(to), travelMode }),
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error?.message ?? 'Could not get the route');
+  const spot = ({ latitude, longitude }: Spot) => ({ latitude, longitude });
+  const data = await askGoogle({ ask: 'route', from: spot(from), to: spot(to), travelMode });
 
   const route = data.routes?.[0];
   if (!route) return null;
