@@ -1,0 +1,5 @@
+{
+  "name": "trailmap-server",
+  "private": true,
+  "type": "module"
+}
