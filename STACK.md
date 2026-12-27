@@ -1,124 +1,26 @@
-# Trailmap: stack and how it works
+# How it's built
 
-## The stack
+Trailmap is made with **Expo** and **React Native**, so one app works on Android and iPhone.
 
-**The app**
-- **Expo (React Native) + TypeScript:** the app itself, for Android and iPhone
-- **React Compiler:** only redraws what changed, so taps feel instant
-- **Expo Router:** the tabs and screens
-- **react-native-maps:** the Google map and pins
-- **Expo Image Picker and File System:** choosing photos and keeping them on your phone
-- **TanStack Query:** keeps a copy on your phone for when there's no signal
+There's no account. Your places and photos are saved on your phone.
 
-**Your data**
-- **Supabase:** accounts, places and photos
+## What it talks to
 
-**Keeping the Google key private**
-- **Vercel:** a small server that asks Google for the app. Its code is in `server`
+- **Google Maps:** the map
+- **Google, through Vercel:** searches, photos, opening hours, stations and travel times
+- **Open-Meteo:** the weather
 
-**Where the info comes from**
-- **Google:** search, opening hours, photos, parking, descriptions, websites, closest stations, bike and drive times
-- **Open-Meteo:** weather
+## Why Vercel?
 
----
+Google searches need a private key. If the key was in the app, someone could take it out and use it.
 
-## 1. How it connects
+So the app asks a small server on Vercel, and the server asks Google. The key stays on the server.
 
-```
-                  YOU
-                   │
-             TRAILMAP APP
-                   │
-      ┌────────────┼────────────┐
-  SUPABASE       VERCEL     OPEN-METEO
-your account       │         weather
- and places      GOOGLE
-             places, travel
-```
+The map has its own key. That one is in the app, but it only works in Trailmap.
 
-The map itself comes straight from Google. Everything else from Google goes through Vercel, which keeps the private Google key out of the app.
+## Where things are
 
----
-
-## 2. Moving around
-
-```
-MAP TAB
- ├─ Tap a pin ──── small card ──── pull up ──── full place
- ├─ Add ────────── new place
- └─ Filter ─────── choose which pins show
-
-PLACES TAB
- ├─ Tap a place ── full place
- ├─ Add place ──── search on the map
- └─ Tags
-
-SETTINGS TAB
- └─ Home station and address
-```
-
----
-
-## 3. Adding a place
-
-```
-   SEARCH                 PAN AND PIN
-   Find it on Google      Move the map under the pin
-   Tap the result         Press "Add here"
-        │                      │
-        └──────────┬───────────┘
-                   ↓
-            Name and tag
-                   ↓
-                 Save
-                   ↓
-           Pin is on the map
-```
-
-No signal? It saves on your phone and uploads later.
-
----
-
-## 4. Opening a place
-
-```
-               Tap a pin
-                   ↓
-        Name, tags, rating show
-             straight away
-                   ↓
-     ┌─────────────┼─────────────┐
-  WEATHER        TRAIN         DRIVE
-  Dry or wet,    Station,      Time
-  and why        and the ride
-```
-
----
-
-## 5. Finding the station
-
-```
-   Find the two nearest stations
-                ↓
-   Work out the ride from each one
-                ↓
- Show the shorter one, and the other on tap
-```
-
----
-
-## 6. What gets saved
-
-```
-YOUR ACCOUNT
- ├─ Places
- │   ├─ name, location, notes
- │   ├─ tags, rating, ridden or not
- │   ├─ photos
- │   └─ mates it's shared with
- ├─ Home stations
- ├─ Tags
- └─ Planned rides
-```
-
-Weather is looked up fresh when you need it. Everything from Google is saved on the phone and refreshed every 3 months: place details, photos, stations and travel times.
+- `src/app`: the three tabs
+- `src/components`: the parts on the screen, like the place card
+- `src/lib`: the workings, like saving and weather
+- `server`: the bit that runs on Vercel

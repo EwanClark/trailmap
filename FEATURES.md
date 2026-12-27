@@ -153,16 +153,22 @@ Swipe the filters up to close them. The map and the Places tab share the same fi
 - Tick train, drive or ride for each place, and only those show
 - Until you choose, it guesses: ride if it's within about 5 miles of home, otherwise train and drive. If the drive is over 2 hours, or the closest station is over a 45 minute ride from the place, just drive
 
-### Mates
-- Share places with your mates
-- Plan rides together
-
-### Account
-- Sign in and have your places on all your devices
-
 ## Not in the app
 - Importing places from other apps. The map starts empty.
 - Train times, changes and tickets. Trainline already does that
 - A ready-made database of trails
 - Maintenance or bike setup advice
 - Visit log, separate ratings for flow or jumps, drainage settings, conditions-coloured pins, "rideable now" filter
+
+## Maybe in the future
+
+**Ideas**
+- Share places with your mates
+- Plan rides together
+- Sign in and have your places on all your devices
+
+**Make it better**
+- Fewer taps for common things
+- Smoother movement
+- Watch someone use it for the first time, and fix what they get stuck on
+- Cope better if saved data gets damaged

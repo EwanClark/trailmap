@@ -4,9 +4,9 @@ A phone app for keeping your own map of MTB places. Android first, iPhone too.
 
 - `FEATURES.md`: what the app does, and what it doesn't
 - `STACK.md`: what it's built with and how it fits together
-- `TODO.md`: jobs that aren't features, like freshening up the app
+- `USAGE.md`: what Google and the others give for free, and how much the app uses
 
-`FEATURES.md` and `STACK.md` describe the finished app. They are not a to-do list, so don't build something just because it's in there.
+`FEATURES.md` isn't a to-do list, so don't build something just because it's in there, especially anything under "Maybe in the future".
 
 ## How to work
 
