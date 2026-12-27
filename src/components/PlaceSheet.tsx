@@ -20,6 +20,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import type { FoundPlace } from '../lib/google';
 import { useGoogleInfo } from '../lib/googleInfo';
 import { describeHours, usefulHours } from '../lib/hours';
+import { useLift } from '../lib/keyboard';
 import { mainPhotoOf } from '../lib/photos';
 import { Place, useApp } from '../lib/store';
 import { STAR } from '../lib/theme';
@@ -40,6 +41,7 @@ type Props = {
   // The height of the map, and how much of it to leave showing when the card is open
   mapHeight: number;
   topSpace: number;
+  keyboardCover: number;
   onClose: () => void;
   // How tall the small card is, so the map buttons can sit above it
   onSmallHeight: (height: number) => void;
@@ -50,7 +52,7 @@ type Props = {
 export type TrainStation = FoundPlace & { placeId: string; isHome: boolean };
 
 // One card for a place. It sits small at the bottom of the map and follows your finger up to show everything
-export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeight, topSpace, onClose, onSmallHeight, onStation }: Props) {
+export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeight, topSpace, keyboardCover, onClose, onSmallHeight, onStation }: Props) {
   const { types, changePlace, deletePlace, typeColour, colours } = useApp();
   const weather = useWeather(place);
   const travel = useTravel(place);
@@ -76,6 +78,8 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
   const [scrolled] = useState(() => new Animated.Value(0));
   const [draggingPhoto, setDraggingPhoto] = useState(false);
 
+  // Only the small card moves up for the keyboard. The open one is already at the top, so its page gets shorter
+  const lift = useLift(isOpen ? 0 : keyboardCover);
   // How far down the card is when it's small
   const small = height - smallHeight;
   // Google puts the town last, such as "Station Road, Crowthorne"
@@ -114,12 +118,6 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
 
   function close(speed = 0) {
     moveTo(2, speed, onClose);
-  }
-
-  function rename() {
-    // An iPhone's keyboard would cover the small card. Android moves it up by itself
-    if (Platform.OS === 'ios') open();
-    setRenaming(true);
   }
 
   // Slides away first, and still deletes if the slide gets interrupted
@@ -214,7 +212,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
     }, []),
   );
 
-  const translateY = position.interpolate({ inputRange: [0, 1, 2], outputRange: [0, small, height] });
+  const translateY = Animated.add(position.interpolate({ inputRange: [0, 1, 2], outputRange: [0, small, height] }), lift);
   // Fades in as the page goes under the part that stays, and away again as the card shrinks
   const edge = Animated.multiply(
     scrolled.interpolate({ inputRange: [0, 24], outputRange: [0, 0.4], extrapolate: 'clamp' }),
@@ -232,8 +230,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
         {...drag.panHandlers}
         style={[
           styles.sheet,
-          // Holds on to the edge that shouldn't move when the keyboard changes the size of the screen
-          isOpen ? { top: topSpace } : { height },
+          { height },
           { backgroundColor: colours.surface, borderColor: colours.line, transform: [{ translateY }] },
         ]}>
         <Pressable
@@ -255,7 +252,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
                   style={styles.name}
                 />
               ) : (
-                <Text style={[styles.name, styles.nameText, { color: colours.text }]} accessibilityHint="Tap to rename" onPress={rename}>
+                <Text style={[styles.name, styles.nameText, { color: colours.text }]} accessibilityHint="Tap to rename" onPress={() => setRenaming(true)}>
                   {place.name}
                 </Text>
               )}
@@ -303,7 +300,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
           </View>
         </Pressable>
 
-        <View style={styles.grow}>
+        <View style={[styles.grow, Platform.OS === 'android' && isOpen && { paddingBottom: keyboardCover }]}>
           <GestureDetector gesture={pull}>
             <Animated.ScrollView
               ref={page}
@@ -311,7 +308,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
               overScrollMode="never"
               bounces={false}
               keyboardShouldPersistTaps="handled"
-              // Only iPhones need this. Android shrinks the whole app to fit the keyboard
+              // Only works on iPhones. Android has the space added above instead
               automaticallyAdjustKeyboardInsets
               scrollEventThrottle={16}
               onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrolled } } }], {

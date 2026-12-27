@@ -2,14 +2,15 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFonts } from 'expo-font';
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { Appearance, Keyboard } from 'react-native';
+import { ReactNode, useEffect } from 'react';
+import { Appearance, Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Dialog } from '../components/Dialog';
 import { appReady, Opening } from '../components/Opening';
 import { Tappable } from '../components/Tappable';
 import { Welcome } from '../components/Welcome';
+import { useFullScreen } from '../lib/keyboard';
 import { StoreProvider, useApp } from '../lib/store';
 
 export default function RootLayout() {
@@ -52,6 +53,8 @@ function TabLayout() {
     <>
       {settings.welcomed ? (
         <Tabs
+          // The map stays still behind the keyboard, and moves its card up instead
+          screenLayout={({ children, route }) => <AboveKeyboard enabled={route.name !== 'index'}>{children}</AboveKeyboard>}
           screenOptions={{
             headerShown: false,
             // Presses like the app's other buttons. The tab bar asks for Android's big ripple, so that's turned off
@@ -84,7 +87,9 @@ function TabLayout() {
           />
         </Tabs>
       ) : (
-        <Welcome />
+        <AboveKeyboard>
+          <Welcome />
+        </AboveKeyboard>
       )}
       <Dialog />
       <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
@@ -92,7 +97,23 @@ function TabLayout() {
   );
 }
 
+// Android puts the keyboard on top of the app, so this shrinks the screen to fit above it.
+// On iPhones, each screen handles the keyboard itself
+function AboveKeyboard({ enabled = true, children }: { enabled?: boolean; children: ReactNode }) {
+  const { screen, keyboardCover, onLayout } = useFullScreen();
+  const shrinks = enabled && Platform.OS === 'android' && keyboardCover > 0;
+  return (
+    <View style={styles.screen} onLayout={onLayout}>
+      <View style={shrinks ? { height: screen.height - keyboardCover } : styles.screen}>{children}</View>
+    </View>
+  );
+}
+
 function TabIcon({ name, focused }: { name: 'map-outline' | 'format-list-bulleted' | 'cog-outline'; focused: boolean }) {
   const { colours } = useApp();
   return <MaterialCommunityIcons name={name} size={24} color={focused ? colours.accent : colours.muted} />;
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+});

@@ -4,11 +4,10 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   BackHandler,
   Keyboard,
-  KeyboardAvoidingView,
   PixelRatio,
-  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -29,6 +28,7 @@ import { Tappable } from '../components/Tappable';
 import { TypePicker } from '../components/TypePicker';
 import type { FoundPlace } from '../lib/google';
 import { Group, groupPins, HOME, MAX_ZOOM, pinScale, pixelsApart, STATION, ZOOM_STEP } from '../lib/groups';
+import { useFullScreen, useLift } from '../lib/keyboard';
 import { followMe, getPosition, isLocationAllowed } from '../lib/location';
 import { NORMAL_ZOOM, Place, useApp } from '../lib/store';
 
@@ -57,7 +57,7 @@ export default function MapScreen() {
     return homeView ?? UK;
   });
   const [region, setRegion] = useState(startRegion);
-  const [screen, setScreen] = useState({ width: 0, height: 0 });
+  const { screen, keyboardCover, onLayout } = useFullScreen();
   const [draft, setDraft] = useState<Place | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Goes up each time you tap a place, so tapping the same one again goes back to it
@@ -376,6 +376,8 @@ export default function MapScreen() {
   }
 
   const showCard = mode === 'normal' && !draft && selected !== undefined;
+  // The buttons stay where they are while you're searching
+  const lift = useLift(open ? keyboardCover : 0);
 
   let addLabel = 'Add place';
   if (draft?.typeIds.length === 0) addLabel = 'Choose a tag first';
@@ -387,316 +389,315 @@ export default function MapScreen() {
   if (homeAddress) arrowTargets.push({ ...homeAddress, id: HOME, colour: colours.accent });
 
   return (
-    <View
-      style={styles.screen}
-      onLayout={(event) => setScreen(event.nativeEvent.layout)}
-      onTouchStart={() => (touched.current = true)}>
-      <MapView
-        key={theme}
-        ref={map}
-        style={styles.screen}
-        provider={PROVIDER_GOOGLE}
-        initialRegion={mapStart}
-        userInterfaceStyle={theme}
-        toolbarEnabled={false}
-        // Google would centre the pin first, before it zooms in
-        moveOnMarkerPress={false}
-        showsUserLocation={showMe && !meAt}
-        showsMyLocationButton={false}
-        // The arrows are worked out for a flat map with north at the top
-        rotateEnabled={false}
-        pitchEnabled={false}
-        onMapReady={onMapReady}
-        onRegionChange={(newRegion, { isGesture }) => {
-          setRegion(newRegion);
-          if (isGesture) movedMap.current = true;
-        }}
-        onRegionChangeComplete={(newRegion) => {
-          setRegion(newRegion);
-          AsyncStorage.setItem('lastRegion', JSON.stringify(newRegion));
-        }}
-        onLongPress={(event) => holdMap(event.nativeEvent.coordinate)}
-        onPress={(event) => {
-          if (event.nativeEvent.action === 'marker-press') return;
-          // Tapping away from the keyboard shouldn't lose what you're adding
-          if (naming || Keyboard.isVisible()) Keyboard.dismiss();
-          else if (filtersOpen) setFiltersOpen(false);
-          else close();
-        }}>
-        {station && selected && (
-          <Polyline
-            coordinates={[station, selected]}
-            strokeColor={typeColour(selected.typeIds)}
-            strokeWidth={5}
-            // With round ends, this makes dots
-            lineCap="round"
-            lineDashPattern={[1, PixelRatio.getPixelSizeForLayoutSize(6)]}
-            zIndex={1}
-          />
-        )}
-        {station && selected && !station.isHome && (
-          <HomePin
-            key={station.id}
-            icon="train"
-            visible
-            meHere={false}
-            onOpenGroup={noop}
-            name={station.name}
-            showName
-            darkMap={theme === 'dark'}
-            latitude={station.latitude}
-            longitude={station.longitude}
-            colour={typeColour(selected.typeIds)}
-            scale={scale}
-          />
-        )}
-        {(draft ? [...places, draft] : places).map((place) => (
-          <PlacePin
-            key={place.id}
-            id={place.id}
-            name={place.name}
-            latitude={place.latitude}
-            longitude={place.longitude}
-            colour={typeColour(place.typeIds)}
-            scale={scale}
-            visible={place === draft || place.id === open?.id || single.get(pinZoom)?.has(place.id) === true}
-            showName={showNames}
-            darkMap={theme === 'dark'}
-            selected={place.id === open?.id}
-            onPress={place === draft ? noop : select}
-          />
-        ))}
-        {groups.map(
-          (group) =>
-            !group.shownOn && (
-              <GroupPin
-                key={`group-${group.id}`}
-                group={group}
-                colour={groupColours.get(group.id)!}
-                scale={scale}
-                visible={group.zooms.has(pinZoom)}
-                onPress={openGroup}
-              />
-            ),
-        )}
-        {homeStation && (
-          <HomePin
-            key={STATION}
-            icon="train"
-            visible={!stationHidden}
-            meHere={meAt === STATION}
-            group={stationGroup}
-            onOpenGroup={openGroup}
-            name={homeStation.name}
-            showName={showNames}
-            darkMap={theme === 'dark'}
-            latitude={homeStation.latitude}
-            longitude={homeStation.longitude}
-            colour={colours.accent}
-            scale={scale}
-          />
-        )}
-        {homeAddress && (
-          <HomePin
-            key={HOME}
-            icon="home"
-            visible
-            meHere={meAt === HOME}
-            group={homeGroup}
-            onOpenGroup={openGroup}
-            name="Home"
-            showName={showNames}
-            darkMap={theme === 'dark'}
-            latitude={homeAddress.latitude}
-            longitude={homeAddress.longitude}
-            colour={colours.accent}
-            scale={scale}
-          />
-        )}
-      </MapView>
-
-      {settings.showArrows && screen.width > 0 && (
-        <EdgeArrows
-          targets={arrowTargets}
-          region={region}
-          width={screen.width}
-          height={screen.height}
-          topSpace={insets.top + 80}
-          onPress={(target) => {
-            if (target.id.startsWith('home-')) goTo(target);
-            else select(target.id);
+    <View style={styles.clip} onLayout={onLayout} onTouchStart={() => (touched.current = true)}>
+      <View style={screen.height > 0 ? { height: screen.height } : styles.screen}>
+        <MapView
+          key={theme}
+          ref={map}
+          style={styles.screen}
+          provider={PROVIDER_GOOGLE}
+          initialRegion={mapStart}
+          userInterfaceStyle={theme}
+          toolbarEnabled={false}
+          // Google would centre the pin first, before it zooms in
+          moveOnMarkerPress={false}
+          showsUserLocation={showMe && !meAt}
+          showsMyLocationButton={false}
+          // The arrows are worked out for a flat map with north at the top
+          rotateEnabled={false}
+          pitchEnabled={false}
+          onMapReady={onMapReady}
+          onRegionChange={(newRegion, { isGesture }) => {
+            setRegion(newRegion);
+            if (isGesture) movedMap.current = true;
           }}
-        />
-      )}
-
-      {mode === 'normal' && (
-        <View style={[styles.top, { top: insets.top + 10 }]}>
-          <PlaceSearch
-            key={searchKey}
-            autoFocus={searchKey !== ''}
-            placeholder="Search for a place"
-            onPick={pickResult}
-            button={
-              places.length > 0 && (
-                <FilterButton
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    setFiltersOpen(!filtersOpen);
-                  }}
+          onRegionChangeComplete={(newRegion) => {
+            setRegion(newRegion);
+            AsyncStorage.setItem('lastRegion', JSON.stringify(newRegion));
+          }}
+          onLongPress={(event) => holdMap(event.nativeEvent.coordinate)}
+          onPress={(event) => {
+            if (event.nativeEvent.action === 'marker-press') return;
+            // Tapping away from the keyboard shouldn't lose what you're adding
+            if (naming || Keyboard.isVisible()) Keyboard.dismiss();
+            else if (filtersOpen) setFiltersOpen(false);
+            else close();
+          }}>
+          {station && selected && (
+            <Polyline
+              coordinates={[station, selected]}
+              strokeColor={typeColour(selected.typeIds)}
+              strokeWidth={5}
+              // With round ends, this makes dots
+              lineCap="round"
+              lineDashPattern={[1, PixelRatio.getPixelSizeForLayoutSize(6)]}
+              zIndex={1}
+            />
+          )}
+          {station && selected && !station.isHome && (
+            <HomePin
+              key={station.id}
+              icon="train"
+              visible
+              meHere={false}
+              onOpenGroup={noop}
+              name={station.name}
+              showName
+              darkMap={theme === 'dark'}
+              latitude={station.latitude}
+              longitude={station.longitude}
+              colour={typeColour(selected.typeIds)}
+              scale={scale}
+            />
+          )}
+          {(draft ? [...places, draft] : places).map((place) => (
+            <PlacePin
+              key={place.id}
+              id={place.id}
+              name={place.name}
+              latitude={place.latitude}
+              longitude={place.longitude}
+              colour={typeColour(place.typeIds)}
+              scale={scale}
+              visible={place === draft || place.id === open?.id || single.get(pinZoom)?.has(place.id) === true}
+              showName={showNames}
+              darkMap={theme === 'dark'}
+              selected={place.id === open?.id}
+              onPress={place === draft ? noop : select}
+            />
+          ))}
+          {groups.map(
+            (group) =>
+              !group.shownOn && (
+                <GroupPin
+                  key={`group-${group.id}`}
+                  group={group}
+                  colour={groupColours.get(group.id)!}
+                  scale={scale}
+                  visible={group.zooms.has(pinZoom)}
+                  onPress={openGroup}
                 />
-              )
-            }>
-            {filtersOpen && (
-              <SwipeAway onClose={() => setFiltersOpen(false)}>
-                <Filters onClose={() => setFiltersOpen(false)} />
-              </SwipeAway>
-            )}
-          </PlaceSearch>
-        </View>
-      )}
+              ),
+          )}
+          {homeStation && (
+            <HomePin
+              key={STATION}
+              icon="train"
+              visible={!stationHidden}
+              meHere={meAt === STATION}
+              group={stationGroup}
+              onOpenGroup={openGroup}
+              name={homeStation.name}
+              showName={showNames}
+              darkMap={theme === 'dark'}
+              latitude={homeStation.latitude}
+              longitude={homeStation.longitude}
+              colour={colours.accent}
+              scale={scale}
+            />
+          )}
+          {homeAddress && (
+            <HomePin
+              key={HOME}
+              icon="home"
+              visible
+              meHere={meAt === HOME}
+              group={homeGroup}
+              onOpenGroup={openGroup}
+              name="Home"
+              showName={showNames}
+              darkMap={theme === 'dark'}
+              latitude={homeAddress.latitude}
+              longitude={homeAddress.longitude}
+              colour={colours.accent}
+              scale={scale}
+            />
+          )}
+        </MapView>
 
-      {mode === 'droppingPin' && (
-        <View style={styles.centre} pointerEvents="none">
-          {/* The same dot it turns into once it's dropped */}
-          <View style={{ transform: [{ scale }] }}>
-            <Dot colour={typeColour([])} selected />
-          </View>
-        </View>
-      )}
-
-      <KeyboardAvoidingView
-        style={[styles.bottom, showCard && { bottom: cardHeight + 12 }]}
-        // Android already shrinks the app to fit the keyboard, so doing it here too would push the card up twice
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        pointerEvents="box-none">
-        {mode === 'normal' && settings.showAllButton && !open && shownPlaces.length > 0 && (
-          <Tappable
-            style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
-            accessibilityLabel="Show all places"
-            onPress={showAll}>
-            <MaterialCommunityIcons name="fit-to-screen-outline" size={24} color={colours.accent} />
-          </Tappable>
-        )}
-        {mode !== 'viewSaved' && settings.showLocationButton && (
-          <Tappable
-            style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
-            accessibilityLabel="Current location"
-            disabled={findingMe}
-            onPress={goToMe}>
-            {findingMe ? (
-              <ActivityIndicator color={colours.accent} />
-            ) : (
-              <MaterialCommunityIcons name="crosshairs-gps" size={24} color={colours.accent} />
-            )}
-          </Tappable>
-        )}
-        {mode === 'normal' && settings.showHomeButton && homeView && (
-          <Tappable
-            style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
-            accessibilityLabel="Go home"
-            onPress={goHome}>
-            <MaterialCommunityIcons name="home" size={24} color={colours.accent} />
-          </Tappable>
-        )}
-
-        {mode === 'normal' && settings.showAddButton && !open && (
-          <Tappable
-            style={[styles.roundButton, { backgroundColor: colours.accent, borderColor: colours.accent }]}
-            accessibilityLabel="Drop a pin"
-            onPress={startPin}>
-            <MaterialCommunityIcons name="map-marker-plus" size={24} color="#fff" />
-          </Tappable>
+        {settings.showArrows && screen.width > 0 && (
+          <EdgeArrows
+            targets={arrowTargets}
+            region={region}
+            width={screen.width}
+            height={screen.height}
+            topSpace={insets.top + 80}
+            onPress={(target) => {
+              if (target.id.startsWith('home-')) goTo(target);
+              else select(target.id);
+            }}
+          />
         )}
 
         {mode === 'droppingPin' && (
-          <View style={[styles.card, { backgroundColor: colours.surface, borderColor: colours.line }]}>
-            <View style={styles.hint}>
-              <MaterialCommunityIcons name="gesture-tap-hold" size={24} color={colours.accent} />
-              <Text style={[styles.viewText, { color: colours.text, fontWeight: '600' }]}>Hold down on the map to drop a pin</Text>
-            </View>
-            <View style={styles.hint}>
-              <MaterialCommunityIcons name="cursor-move" size={24} color={colours.muted} />
-              <Text style={[styles.viewText, { color: colours.muted }]}>Or move and zoom the map, then tap Add here</Text>
-            </View>
-            <View style={styles.pinButtons}>
-              <Tappable onPress={cancelPin} hitSlop={10}>
-                <Text style={{ color: colours.muted, fontSize: 16, fontWeight: '600' }}>Cancel</Text>
-              </Tappable>
-              <Tappable style={[styles.saveButton, { backgroundColor: colours.accent }]} onPress={dropPin}>
-                <Text style={styles.addText}>Add here</Text>
-              </Tappable>
+          <View style={styles.centre} pointerEvents="none">
+            {/* The same dot it turns into once it's dropped */}
+            <View style={{ transform: [{ scale }] }}>
+              <Dot colour={typeColour([])} selected />
             </View>
           </View>
         )}
 
-        {(mode === 'settingView' || mode === 'viewSaved') && (
-          <View style={[styles.viewBar, { backgroundColor: colours.surface, borderColor: colours.line }]}>
-            <Text style={[styles.viewText, { color: colours.text }]}>
-              {mode === 'viewSaved' ? 'Saved. The map will open here' : 'Move the map to set your view'}
-            </Text>
-            {mode === 'viewSaved' ? (
-              <MaterialCommunityIcons name="check-circle" size={24} color={colours.accent} />
-            ) : (
-              <>
-                <Tappable onPress={() => setMode('normal')} hitSlop={10}>
+        <Animated.View
+          style={[styles.bottom, showCard && { bottom: cardHeight + 12 }, { transform: [{ translateY: lift }] }]}
+          pointerEvents="box-none">
+          {mode === 'normal' && settings.showAllButton && !open && shownPlaces.length > 0 && (
+            <Tappable
+              style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
+              accessibilityLabel="Show all places"
+              onPress={showAll}>
+              <MaterialCommunityIcons name="fit-to-screen-outline" size={24} color={colours.accent} />
+            </Tappable>
+          )}
+          {mode !== 'viewSaved' && settings.showLocationButton && (
+            <Tappable
+              style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
+              accessibilityLabel="Current location"
+              disabled={findingMe}
+              onPress={goToMe}>
+              {findingMe ? (
+                <ActivityIndicator color={colours.accent} />
+              ) : (
+                <MaterialCommunityIcons name="crosshairs-gps" size={24} color={colours.accent} />
+              )}
+            </Tappable>
+          )}
+          {mode === 'normal' && settings.showHomeButton && homeView && (
+            <Tappable
+              style={[styles.roundButton, { backgroundColor: colours.surface, borderColor: colours.line }]}
+              accessibilityLabel="Go home"
+              onPress={goHome}>
+              <MaterialCommunityIcons name="home" size={24} color={colours.accent} />
+            </Tappable>
+          )}
+
+          {mode === 'normal' && settings.showAddButton && !open && (
+            <Tappable
+              style={[styles.roundButton, { backgroundColor: colours.accent, borderColor: colours.accent }]}
+              accessibilityLabel="Drop a pin"
+              onPress={startPin}>
+              <MaterialCommunityIcons name="map-marker-plus" size={24} color="#fff" />
+            </Tappable>
+          )}
+
+          {mode === 'droppingPin' && (
+            <View style={[styles.card, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+              <View style={styles.hint}>
+                <MaterialCommunityIcons name="gesture-tap-hold" size={24} color={colours.accent} />
+                <Text style={[styles.viewText, { color: colours.text, fontWeight: '600' }]}>Hold down on the map to drop a pin</Text>
+              </View>
+              <View style={styles.hint}>
+                <MaterialCommunityIcons name="cursor-move" size={24} color={colours.muted} />
+                <Text style={[styles.viewText, { color: colours.muted }]}>Or move and zoom the map, then tap Add here</Text>
+              </View>
+              <View style={styles.pinButtons}>
+                <Tappable onPress={cancelPin} hitSlop={10}>
                   <Text style={{ color: colours.muted, fontSize: 16, fontWeight: '600' }}>Cancel</Text>
                 </Tappable>
-                <Tappable style={[styles.saveButton, { backgroundColor: colours.accent }]} onPress={saveView}>
-                  <Text style={styles.addText}>Save</Text>
+                <Tappable style={[styles.saveButton, { backgroundColor: colours.accent }]} onPress={dropPin}>
+                  <Text style={styles.addText}>Add here</Text>
                 </Tappable>
-              </>
-            )}
-          </View>
-        )}
+              </View>
+            </View>
+          )}
 
-        {mode === 'normal' && draft && (
-          <View style={[styles.card, { backgroundColor: colours.surface, borderColor: colours.line }]}>
-            <View style={styles.cardTop}>
-              {naming ? (
-                <TextInput
-                  key={draft.id}
-                  style={[styles.cardName, styles.nameBox, { color: colours.text }]}
-                  placeholder="Name this place"
-                  placeholderTextColor={colours.muted}
-                  autoFocus={typeNameFirst}
-                  value={draft.name}
-                  onChangeText={(name) => setDraft({ ...draft, name })}
-                />
+          {(mode === 'settingView' || mode === 'viewSaved') && (
+            <View style={[styles.viewBar, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+              <Text style={[styles.viewText, { color: colours.text }]}>
+                {mode === 'viewSaved' ? 'Saved. The map will open here' : 'Move the map to set your view'}
+              </Text>
+              {mode === 'viewSaved' ? (
+                <MaterialCommunityIcons name="check-circle" size={24} color={colours.accent} />
               ) : (
-                <NameInput
-                  key={draft.id}
-                  name={draft.name}
-                  onChange={(name) => setDraft({ ...draft, name })}
-                  style={[styles.cardName, styles.nameBox]}
-                />
+                <>
+                  <Tappable onPress={() => setMode('normal')} hitSlop={10}>
+                    <Text style={{ color: colours.muted, fontSize: 16, fontWeight: '600' }}>Cancel</Text>
+                  </Tappable>
+                  <Tappable style={[styles.saveButton, { backgroundColor: colours.accent }]} onPress={saveView}>
+                    <Text style={styles.addText}>Save</Text>
+                  </Tappable>
+                </>
               )}
-              <Tappable onPress={close} hitSlop={12} accessibilityLabel="Close">
-                <MaterialCommunityIcons name="close" size={24} color={colours.muted} />
+            </View>
+          )}
+
+          {mode === 'normal' && draft && (
+            <View style={[styles.card, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+              <View style={styles.cardTop}>
+                {naming ? (
+                  <TextInput
+                    key={draft.id}
+                    style={[styles.cardName, styles.nameBox, { color: colours.text }]}
+                    placeholder="Name this place"
+                    placeholderTextColor={colours.muted}
+                    autoFocus={typeNameFirst}
+                    value={draft.name}
+                    onChangeText={(name) => setDraft({ ...draft, name })}
+                  />
+                ) : (
+                  <NameInput
+                    key={draft.id}
+                    name={draft.name}
+                    onChange={(name) => setDraft({ ...draft, name })}
+                    style={[styles.cardName, styles.nameBox]}
+                  />
+                )}
+                <Tappable onPress={close} hitSlop={12} accessibilityLabel="Close">
+                  <MaterialCommunityIcons name="close" size={24} color={colours.muted} />
+                </Tappable>
+              </View>
+              {draft.address !== '' && <Text style={{ color: colours.muted }}>{draft.address}</Text>}
+              <TypePicker selected={draft.typeIds} onChange={(typeIds) => setDraft({ ...draft, typeIds })} />
+              <Tappable
+                style={[styles.addButton, { backgroundColor: colours.accent, opacity: canAdd ? 1 : 0.4 }]}
+                disabled={!canAdd}
+                onPress={addDraft}>
+                <Text style={styles.addText}>{addLabel}</Text>
               </Tappable>
             </View>
-            {draft.address !== '' && <Text style={{ color: colours.muted }}>{draft.address}</Text>}
-            <TypePicker selected={draft.typeIds} onChange={(typeIds) => setDraft({ ...draft, typeIds })} />
-            <Tappable
-              style={[styles.addButton, { backgroundColor: colours.accent, opacity: canAdd ? 1 : 0.4 }]}
-              disabled={!canAdd}
-              onPress={addDraft}>
-              <Text style={styles.addText}>{addLabel}</Text>
-            </Tappable>
+          )}
+        </Animated.View>
+
+        {/* After the map buttons, so its results go over them */}
+        {mode === 'normal' && (
+          <View style={[styles.top, { top: insets.top + 10, bottom: keyboardCover + 12 }]} pointerEvents="box-none">
+            <PlaceSearch
+              key={searchKey}
+              autoFocus={searchKey !== ''}
+              placeholder="Search for a place"
+              onPick={pickResult}
+              button={
+                places.length > 0 && (
+                  <FilterButton
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setFiltersOpen(!filtersOpen);
+                    }}
+                  />
+                )
+              }>
+              {filtersOpen && (
+                <SwipeAway onClose={() => setFiltersOpen(false)}>
+                  <Filters onClose={() => setFiltersOpen(false)} />
+                </SwipeAway>
+              )}
+            </PlaceSearch>
           </View>
         )}
-      </KeyboardAvoidingView>
 
-      {showCard && screen.height > 0 && (
-        <PlaceSheet
-          place={selected}
-          openedFully={openedFully}
-          mapHeight={screen.height}
-          topSpace={insets.top + 70}
-          onClose={close}
-          onSmallHeight={setCardHeight}
-          onStation={setFoundStation}
-        />
-      )}
+        {showCard && screen.height > 0 && (
+          <PlaceSheet
+            place={selected}
+            openedFully={openedFully}
+            mapHeight={screen.height}
+            topSpace={insets.top + 70}
+            keyboardCover={keyboardCover}
+            onClose={close}
+            onSmallHeight={setCardHeight}
+            onStation={setFoundStation}
+          />
+        )}
+      </View>
     </View>
   );
 }
@@ -705,6 +706,7 @@ function noop() {}
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  clip: { flex: 1, overflow: 'hidden' },
   top: { position: 'absolute', left: 12, right: 12 },
   bottom: { position: 'absolute', left: 12, right: 12, bottom: 12, gap: 12 },
   centre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
