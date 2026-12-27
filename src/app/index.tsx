@@ -127,7 +127,8 @@ export default function MapScreen() {
   }, [me, zoom, homeAddress, homeStation, stationHidden]);
 
   const openGroup = useCallback((group: Group) => {
-    map.current?.animateCamera({ center: group, zoom: group.splitsAt }, { duration: 500 });
+    // They only just come apart at splitsAt. Each zoom level after that doubles the gap
+    map.current?.animateCamera({ center: group, zoom: group.splitsAt + 2 }, { duration: 500 });
   }, []);
 
   const close = useCallback(() => {
