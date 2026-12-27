@@ -4,14 +4,14 @@ import { ComponentRef, ReactNode, useCallback, useEffect, useRef, useState } fro
 import { BackHandler, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Tappable } from './Tappable';
-import { FoundPlace, getPlace, getSuggestions, Suggestion, wakeServer } from '../lib/google';
+import { FoundPlace, getPlace, getSuggestions, readCoordinates, Suggestion, wakeServer } from '../lib/google';
 import { Place, useApp } from '../lib/store';
 import { DANGER } from '../lib/theme';
 
 type Props = {
   placeholder: string;
   onlyStations?: boolean;
-  // Your own places, to search as well as Google.
+  // Your own places, to search as well as Google. Coordinates work too when this is set
   places?: Place[];
   autoFocus?: boolean;
   onPick: (place: FoundPlace) => void;
@@ -33,6 +33,7 @@ export function PlaceSearch({ placeholder, onlyStations, places, autoFocus, onPi
   const [noResults, setNoResults] = useState(false);
 
   const text = search.trim().toLowerCase();
+  const spot = places ? readCoordinates(search) : null;
   const has = (words: string) => words.toLowerCase().includes(text);
   const tagIds = types.filter((type) => has(type.name)).map((type) => type.id);
   // The ones with it in their name go first
@@ -46,7 +47,7 @@ export function PlaceSearch({ placeholder, onlyStations, places, autoFocus, onPi
   useEffect(() => {
     setError('');
     setNoResults(false);
-    if (search.trim().length < 3) {
+    if (search.trim().length < 3 || spot) {
       setResults([]);
       return;
     }
@@ -141,6 +142,7 @@ export function PlaceSearch({ placeholder, onlyStations, places, autoFocus, onPi
       {error !== '' && <Text style={styles.error}>{error}</Text>}
       {noResults && mine.length === 0 && <Text style={[styles.noResults, { color: colours.muted }]}>No results</Text>}
       <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
+        {spot && <Result place={spot} icon="map-marker-plus" iconColour={colours.accent} onPress={() => pick(spot)} />}
         {mine.map((place) => (
           <Result key={place.id} place={place} icon="map-marker" iconColour={typeColour(place.typeIds)} onPress={() => pick(place)} />
         ))}
@@ -160,7 +162,7 @@ export function PlaceSearch({ placeholder, onlyStations, places, autoFocus, onPi
 
 type ResultProps = {
   place: Suggestion;
-  icon?: 'map-marker' | 'map-marker-outline';
+  icon?: 'map-marker' | 'map-marker-outline' | 'map-marker-plus';
   iconColour: string;
   onPress: () => void;
 };

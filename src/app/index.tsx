@@ -26,7 +26,7 @@ import { PlaceSearch } from '../components/PlaceSearch';
 import { PlaceSheet, TrainStation } from '../components/PlaceSheet';
 import { Tappable } from '../components/Tappable';
 import { TypePicker } from '../components/TypePicker';
-import type { FoundPlace } from '../lib/google';
+import { FoundPlace, isOnGoogle } from '../lib/google';
 import { Group, groupPins, HOME, MAX_ZOOM, pinScale, pixelsApart, STATION, ZOOM_STEP } from '../lib/groups';
 import { useFullScreen, useLift } from '../lib/keyboard';
 import { followMe, getPosition, isLocationAllowed } from '../lib/location';
@@ -359,6 +359,11 @@ export default function MapScreen() {
   function pickResult(found: FoundPlace) {
     if (places.some((place) => place.id === found.id)) {
       select(found.id);
+    } else if (!isOnGoogle(found)) {
+      // From coordinates, so it needs a name like any dropped pin
+      goTo(found);
+      setTypeNameFirst(false);
+      newPlaceAt(found);
     } else {
       goTo(found);
       setSelectedId(null);

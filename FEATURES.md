@@ -74,7 +74,7 @@ Tap a photo to see it full screen, and swipe for the next one. Hold a photo and 
 
 ### 3. Add a place
 There are three ways in, and all end at the same short form:
-- **Search:** find it on Google Maps by name, tap the result, add it
+- **Search:** find it on Google Maps by name, tap the result, add it. Coordinates work too
 - **Hold the map:** a pin drops where you hold, and holding somewhere else moves it
 - **Pan and pin:** press the pin button, move the map under a fixed centre pin, then press "Add here"
 

@@ -38,6 +38,26 @@ export async function getSuggestions(text: string, onlyStations = false): Promis
     }));
 }
 
+// One half of some coordinates, like 53.15342 or 53°09'12.3"N
+const DEGREES = String.raw`(-?\d+(?:\.\d+)?)\s*°?\s*(?:(\d+(?:\.\d+)?)['′’]\s*)?(?:(\d+(?:\.\d+)?)["″”]\s*)?([NSEW])?`;
+const COORDINATES = new RegExp(String.raw`^\(?${DEGREES}[\s,]+${DEGREES}\)?$`, 'i');
+
+// Reads coordinates the ways Google Maps writes them
+export function readCoordinates(text: string): FoundPlace | null {
+  const match = text.trim().match(COORDINATES);
+  // Two plain numbers could be anything
+  if (!match || (text.match(/[.°]/g) ?? []).length < 2) return null;
+  const toNumber = ([degrees, minutes = '0', seconds = '0', letter = '']: string[]) => {
+    const size = Number(degrees) + Number(minutes) / 60 + Number(seconds) / 3600;
+    // 5 decimal places is about a metre
+    return Number((/[SW]/i.test(letter) ? -size : size).toFixed(5));
+  };
+  const latitude = toNumber(match.slice(1, 5));
+  const longitude = toNumber(match.slice(5, 9));
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+  return { id: 'pin-coordinates', name: `${latitude}, ${longitude}`, address: 'Add a place here', latitude, longitude };
+}
+
 // Suggestions don't include the location, so it's looked up once one is picked
 export async function getPlace(suggestion: Suggestion): Promise<FoundPlace> {
   const data = await askGoogle({ ask: 'location', id: suggestion.id });
