@@ -9,7 +9,7 @@ import { useLeaving } from '../lib/leaving';
 import { useRide } from '../lib/ride';
 import { useStations } from '../lib/stations';
 import { Place, TravelMode, useApp } from '../lib/store';
-import { openTrainline } from '../lib/trainline';
+import { isFromTrainline, openTrainline } from '../lib/trainline';
 import { Leaving } from './Leaving';
 import { SummaryItem, SummaryLine } from './SummaryLine';
 import { Tappable } from './Tappable';
@@ -179,7 +179,7 @@ function Stations({ place, stations, closestIsHome, failed, retry }: Travel['tra
           </View>
           {/* Google picks the station itself, so going to the place would only give the closest one again */}
           <TrainlineButton to={next} />
-          <TrainButton label={`Train to ${next.name}`} to={next} params={{ destination: next.name, destination_place_id: next.id }} />
+          <TrainButton label={`Train to ${next.name}`} to={next} params={{ destination: `${next.latitude},${next.longitude}` }} />
         </View>
       )}
     </View>
@@ -189,7 +189,12 @@ function Stations({ place, stations, closestIsHome, failed, retry }: Travel['tra
 // The train from your home station, or from where you are if you haven't added one
 function TrainButton({ label, to, params }: { label: string; to: Spot; params: Record<string, string> }) {
   const { homeStation } = useApp().settings;
-  const from = homeStation && { origin: homeStation.name, origin_place_id: homeStation.id };
+  // Google only knows its own stations by name
+  const from: Record<string, string> | null =
+    homeStation &&
+    (isFromTrainline(homeStation)
+      ? { origin: `${homeStation.latitude},${homeStation.longitude}` }
+      : { origin: homeStation.name, origin_place_id: homeStation.id });
   return <DirectionsButton label={label} params={{ ...from, ...params, travelmode: 'transit' }} timed={{ from: homeStation, to, by: 'train' }} />;
 }
 

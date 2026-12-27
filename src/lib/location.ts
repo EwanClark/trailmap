@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 
-import { FoundPlace, getNearbyStations } from './google';
+import type { FoundPlace } from './google';
+import { getNearbyStations } from './trainline';
 
 export async function isLocationAllowed() {
   const { granted } = await Location.getForegroundPermissionsAsync();

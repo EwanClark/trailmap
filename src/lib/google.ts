@@ -24,13 +24,11 @@ async function askGoogle(question: object) {
   return data;
 }
 
-export async function getSuggestions(text: string, onlyStations = false): Promise<Suggestion[]> {
-  const data = await askGoogle({ ask: 'search', text, onlyStations });
+export async function getSuggestions(text: string): Promise<Suggestion[]> {
+  const data = await askGoogle({ ask: 'search', text });
 
   return (data.suggestions ?? [])
     .filter((suggestion: any) => suggestion.placePrediction)
-    // Google lists many train stations mainly as "transit", which also covers bus stops
-    .filter(({ placePrediction }: any) => !onlyStations || placePrediction.types.includes('train_station'))
     .map(({ placePrediction }: any) => ({
       id: placePrediction.placeId,
       name: placePrediction.structuredFormat.mainText.text,
@@ -86,19 +84,6 @@ export async function getPlaceInfo(id: string): Promise<PlaceInfo & { photos: st
 
 export function googlePhotoUrl(name: string) {
   return `${SERVER}?photo=${encodeURIComponent(name)}`;
-}
-
-// The closest few train stations, nearest first
-export async function getNearbyStations({ latitude, longitude }: Spot, count = 4): Promise<FoundPlace[]> {
-  const data = await askGoogle({ ask: 'stations', near: { latitude, longitude }, count });
-
-  return (data.places ?? []).map((place: any) => ({
-    id: place.id,
-    name: place.displayName.text,
-    address: place.shortFormattedAddress ?? '',
-    latitude: place.location.latitude,
-    longitude: place.location.longitude,
-  }));
 }
 
 export type Route = { minutes: number; miles: number };

@@ -1,6 +1,7 @@
-import { FoundPlace, getNearbyStations, getRoute, Route } from './google';
+import { FoundPlace, getRoute, Route } from './google';
 import { useLookup } from './lookup';
 import { Place, useApp } from './store';
+import { getNearbyStations } from './trainline';
 
 export type Station = FoundPlace & { ride?: Route };
 
@@ -8,7 +9,7 @@ export type Station = FoundPlace & { ride?: Route };
 export function useStations(place: Place, wanted: boolean) {
   const { homeStation } = useApp().settings;
   const spot = `${place.latitude},${place.longitude}`;
-  const nearest = useLookup(wanted ? `stations near ${spot}` : null, () => getNearbyStations(place, 2));
+  const nearest = useLookup(wanted ? `closest stations to ${spot}` : null, () => getNearbyStations(place, 2));
   const ids = nearest.result?.map((station) => station.id).join();
   const rides = useLookup(nearest.result ? `station rides from ${ids} to ${spot}` : null, () =>
     Promise.all(nearest.result!.map((station) => getRoute(station, place, 'BICYCLE'))),
@@ -18,8 +19,8 @@ export function useStations(place: Place, wanted: boolean) {
   if (nearest.result && rides.result) stations = addRides(nearest.result, rides.result);
   else if (rides.failed) stations = nearest.result;
 
-  // There's no train to get if you're already at the closest station. Google can have the same station
-  // down twice, so this goes by where it is, to within about 300 metres
+  // There's no train to get if you're already at the closest station. Your home station could be from
+  // Google, so this goes by where it is, to within about 300 metres
   const closestIsHome =
     !!homeStation &&
     !!stations?.length &&

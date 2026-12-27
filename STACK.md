@@ -7,7 +7,8 @@ There's no account. Your places and photos are saved on your phone.
 ## What it talks to
 
 - **Google Maps:** the map
-- **Google, through Vercel:** searches, photos, opening hours, stations and travel times
+- **Google, through Vercel:** searches, photos, opening hours and travel times
+- **Trainline:** finding train stations. It isn't an official service for other apps, so it could stop working one day
 - **Open-Meteo:** the weather
 
 ## Why Vercel?

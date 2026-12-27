@@ -2,17 +2,47 @@ import { Linking } from 'react-native';
 
 import { showDialog } from '../components/Dialog';
 import { milesBetween } from './drive';
-import type { FoundPlace } from './google';
+import type { FoundPlace, Spot } from './google';
 
 const URL = 'https://www.thetrainline.com';
 
+async function search(query: string): Promise<any[]> {
+  const response = await fetch(`${URL}/api/locations-search/v2/search?locale=en-US&${query}`);
+  if (!response.ok) throw new Error('Trainline search failed');
+  return (await response.json()).searchLocations;
+}
+
+// Google misses some stations, like London Cannon Street, so they come from here instead
+async function findStations(query: string): Promise<FoundPlace[]> {
+  const found = await search(query);
+  return found
+    // Airports and stations abroad come up too. ATOC is Britain's train companies
+    .filter(({ latitude, connections }) => latitude && connections?.includes('urn:trainline:connection:atoc'))
+    .map(({ code, name, latitude, longitude }) => ({ id: code, name, address: '', latitude, longitude }));
+}
+
+// By name, best match first
+export async function searchStations(name: string) {
+  return (await findStations(`searchTerm=${encodeURIComponent(name)}`)).slice(0, 5);
+}
+
+// The closest few, nearest first
+export async function getNearbyStations(spot: Spot, count = 4) {
+  const stations = await findStations(`latitude=${spot.latitude}&longitude=${spot.longitude}`);
+  return stations
+    .sort((a, b) => milesBetween(spot, a) - milesBetween(spot, b))
+    .slice(0, count);
+}
+
+// A home station saved in an older version came from Google
+export const isFromTrainline = ({ id }: FoundPlace) => id.startsWith('urn:trainline:');
+
 // Trainline has its own code for each station. It's matched by where it is, as there's more than one Newport
 async function getCode(station: FoundPlace): Promise<string> {
-  const response = await fetch(`${URL}/api/locations-search/v2/search?locale=en-US&searchTerm=${encodeURIComponent(station.name)}`);
-  if (!response.ok) throw new Error('Trainline search failed');
-  const { searchLocations } = await response.json();
+  if (isFromTrainline(station)) return station.id;
+  const found = await search(`searchTerm=${encodeURIComponent(station.name)}`);
   // Whole cities come up too, but without a location
-  const match = searchLocations.find((found: any) => found.latitude && milesBetween(found, station) < 1);
+  const match = found.find((result) => result.latitude && milesBetween(result, station) < 1);
   if (!match) throw new Error(`Trainline doesn't have ${station.name}`);
   return match.code;
 }

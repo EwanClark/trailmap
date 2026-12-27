@@ -8,6 +8,7 @@ import { FoundPlace, getPlace, getSuggestions, readCoordinates, Suggestion, wake
 import { searchPlaces } from '../lib/search';
 import { Place, useApp } from '../lib/store';
 import { DANGER } from '../lib/theme';
+import { searchStations } from '../lib/trainline';
 
 type Props = {
   placeholder: string;
@@ -56,7 +57,7 @@ export function PlaceSearch({ placeholder, onlyStations, places, autoFocus, star
     let cancelled = false;
     const timer = setTimeout(async () => {
       try {
-        const found = await getSuggestions(search, onlyStations);
+        const found = await (onlyStations ? searchStations(search) : getSuggestions(search));
         if (cancelled) return;
         setResults(found);
         setNoResults(found.length === 0);

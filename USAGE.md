@@ -31,20 +31,21 @@ This is after a year of using it. It's less at the start.
 | Moving the map | Unlimited | - |
 | Photos | 1,000 | 2 |
 | Opening hours and info | 1,000 | 1 |
-| Closest stations | 5,000 | 1 |
 | Searches | 10,000 | About 5 |
 | Tapping a result | 10,000 | 1 |
 | Rides and drives | 10,000 | 3 |
+
+Train stations come from Trainline, so they don't use any of this.
 
 Opening a place you've already saved uses nothing. It's looked up again after 3 months.
 
 ## What if it was only 10,000 in total, for a whole year?
 
-It isn't, but it would still last. A new place uses about 13 altogether:
+It isn't, but it would still last. A new place uses about 12 altogether:
 
-- **Once a week:** uses 1,200
-- **Every 2 days:** uses 4,300
-- **Every day:** uses 8,600
+- **Once a week:** uses 1,100
+- **Every 2 days:** uses 3,800
+- **Every day:** uses 7,500
 
 ## Watch out for
 
