@@ -36,7 +36,7 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 - Search bar at the top, with the filters in it
 - Add button and current location button, which you can turn off
 - Pins are coloured dots that get slightly smaller as you zoom out, with names that fade in when you're close
-- Places on top of each other join into one pin with a number; tap it to zoom in and split them up
+- Places on top of each other join into one pin with a small number on it; tap it to zoom in and split them up
 - Home always shows, then your station. A small number on the pin says how many others are under it
 - When you're at home or your station, your blue dot moves to the corner of the pin so you can still see what it is
 - Dot colour shows the first tag you picked for the place

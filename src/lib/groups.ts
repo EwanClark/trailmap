@@ -23,10 +23,10 @@ export const ZOOM_STEP = 0.25;
 
 // How wide each pin is drawn
 const HOME_SIZE = 30;
-const NUMBER_SIZE = 31;
 const DOT_SIZE = 23;
-// The little number on home or the station: how far right and down it is, and how wide
-const BADGE_OFFSET = 16;
+// The little number on a pin: how far right and down it is, and how wide
+const HOME_BADGE_OFFSET = 16;
+const DOT_BADGE_OFFSET = 11;
 const BADGE_SIZE = 18;
 // Joining just before they touch looks tidier
 const GAP = 2;
@@ -63,7 +63,7 @@ function middleOf(points: Point[]): Spot {
 // One pin on the screen, standing in for one or more points
 function makePin(points: Point[]) {
   const main = points.find((point) => point.id === HOME) ?? points.find((point) => point.id === STATION);
-  const size = main ? HOME_SIZE : points.length > 1 ? NUMBER_SIZE : DOT_SIZE;
+  const size = main ? HOME_SIZE : DOT_SIZE;
   return { points, main, size, ...toPixels(main ?? middleOf(points)) };
 }
 
@@ -76,10 +76,10 @@ function isTouching(a: Pin, b: Pin, zoom: number) {
   const down = (b.y - a.y) * pixels;
   if (Math.hypot(across, down) < (a.size + b.size) / 2 + GAP) return true;
 
-  const hitsBadge = (pin: Pin, other: Pin, right: number, below: number) =>
-    pin.main !== undefined &&
-    pin.points.length > 1 &&
-    Math.hypot(right - BADGE_OFFSET, below - BADGE_OFFSET) < (BADGE_SIZE + other.size) / 2;
+  const hitsBadge = (pin: Pin, other: Pin, right: number, below: number) => {
+    const offset = pin.main ? HOME_BADGE_OFFSET : DOT_BADGE_OFFSET;
+    return pin.points.length > 1 && Math.hypot(right - offset, below - offset) < (BADGE_SIZE + other.size) / 2;
+  };
   return hitsBadge(a, b, across, down) || hitsBadge(b, a, -across, -down);
 }
 

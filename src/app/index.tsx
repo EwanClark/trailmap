@@ -99,6 +99,15 @@ export default function MapScreen() {
     if (homeStation) pins.push({ ...homeStation, id: STATION });
     return groupPins(pins);
   }, [shownPlaces, homeAddress, homeStation]);
+  // A group is the colour most of its places are
+  const groupColours = useMemo(() => {
+    const mostCommon = (ids: string[]) => {
+      const inside = shownPlaces.filter((place) => ids.includes(place.id)).map((place) => typeColour(place.typeIds));
+      const howMany = (colour: string) => inside.filter((other) => other === colour).length;
+      return inside.sort((a, b) => howMany(b) - howMany(a))[0];
+    };
+    return new Map(groups.map((group) => [group.id, mostCommon(group.ids)]));
+  }, [groups, types]);
   // The zoom the pins are drawn for, in small steps. Like the names, it waits a bit before switching
   const [pinZoom, setPinZoom] = useState(0);
   useEffect(() => {
@@ -463,6 +472,7 @@ export default function MapScreen() {
               <GroupPin
                 key={`group-${group.id}`}
                 group={group}
+                colour={groupColours.get(group.id)!}
                 scale={scale}
                 visible={group.zooms.has(pinZoom)}
                 onPress={openGroup}

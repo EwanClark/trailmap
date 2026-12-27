@@ -134,12 +134,12 @@ function PinName({ name, latitude, longitude, visible, darkMap, onPress }: PinNa
   );
 }
 
-type GroupPinProps = { group: Group; scale: number; visible: boolean; onPress: (group: Group) => void };
+type GroupPinProps = { group: Group; colour: string; scale: number; visible: boolean; onPress: (group: Group) => void };
 
 // Stands in for places too close together to tell apart
-export const GroupPin = memo(function GroupPin({ group, scale, visible, onPress }: GroupPinProps) {
+export const GroupPin = memo(function GroupPin({ group, colour, scale, visible, onPress }: GroupPinProps) {
   const { opacity, onMap } = useFade(visible);
-  const redraw = useRedraw(group.count, scale, onMap);
+  const redraw = useRedraw(group.count, colour, scale, onMap);
 
   if (!onMap) return null;
   return (
@@ -150,11 +150,10 @@ export const GroupPin = memo(function GroupPin({ group, scale, visible, onPress 
       zIndex={2}
       opacity={opacity}
       onPress={() => onPress(group)}>
-      <View style={[styles.pin, { transform: [{ scale }] }]} collapsable={false}>
-        <View style={styles.ring}>
-          <View style={styles.group}>
-            <Text style={styles.count}>{group.count}</Text>
-          </View>
+      <View style={[styles.withBadge, { transform: [{ scale }] }]} collapsable={false}>
+        <Dot colour={colour} selected={false} />
+        <View style={[styles.badge, styles.dotBadge]}>
+          <Text style={styles.badgeCount}>{group.count}</Text>
         </View>
       </View>
     </AnimatedMarker>
@@ -195,7 +194,7 @@ export function HomePin(props: HomePinProps) {
           zIndex={icon === 'home' ? 6 : 4}
           opacity={opacity}
           onPress={() => group && onOpenGroup(group)}>
-          <View style={[styles.homePin, { transform: [{ scale }] }]} collapsable={false}>
+          <View style={[styles.withBadge, { transform: [{ scale }] }]} collapsable={false}>
             <View style={[styles.home, { backgroundColor: colour }]}>
               <MaterialCommunityIcons name={icon} size={18} color="#fff" />
             </View>
@@ -239,18 +238,8 @@ const styles = StyleSheet.create({
   underDot: { paddingTop: 16, paddingBottom: 2 },
   name: { maxWidth: 160, paddingHorizontal: 4, fontSize: 12, fontWeight: '700' },
   outline: { position: 'absolute' },
-  group: {
-    minWidth: 28,
-    height: 28,
-    paddingHorizontal: 5,
-    borderRadius: 14,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  count: { color: '#1d1f23', fontSize: 14, fontWeight: '700' },
   // Leaves room for the corners, so the pin stays the same size with or without them
-  homePin: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
+  withBadge: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
     bottom: 1,
@@ -265,6 +254,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Dots are smaller than the home pin, so it sits closer in
+  dotBadge: { bottom: 6, right: 6 },
   badgeCount: { color: '#1d1f23', fontSize: 11, lineHeight: 14, fontWeight: '700' },
   // Looks like Google's own blue dot
   me: {
