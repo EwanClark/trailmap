@@ -55,7 +55,7 @@ export function readCoordinates(text: string): FoundPlace | null {
   const latitude = toNumber(match.slice(1, 5));
   const longitude = toNumber(match.slice(5, 9));
   if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
-  return { id: 'pin-coordinates', name: `${latitude}, ${longitude}`, address: 'Add a place here', latitude, longitude };
+  return { id: `pin-${latitude},${longitude}`, name: `${latitude}, ${longitude}`, address: 'Add a place here', latitude, longitude };
 }
 
 // Suggestions don't include the location, so it's looked up once one is picked

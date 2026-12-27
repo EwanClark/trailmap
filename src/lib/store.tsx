@@ -25,6 +25,9 @@ export type Place = FoundPlace & {
   travel?: TravelMode[];
   google?: GoogleInfo;
 };
+// Somewhere you've opened from the search. Everything about it is kept here until it's added,
+// then it's only here so it still shows in your recent searches
+export type Recent = Place & { added?: boolean };
 // The app calls these tags, because a place can have as many as you like
 export type PlaceType = { id: string; name: string; colour: string };
 
@@ -57,6 +60,8 @@ export type Settings = {
 export type Filter = { typeIds: string[]; ridden: 'any' | 'ridden' | 'not'; rating: number };
 
 const NO_FILTER: Filter = { typeIds: [], ridden: 'any', rating: 0 };
+
+const MOST_RECENTS = 10;
 
 // How much of the map to show around home at normal zoom, in degrees
 export const NORMAL_ZOOM = 0.06;
@@ -113,6 +118,7 @@ function useStore() {
   const [loaded, setLoaded] = useState(false);
   const [damaged, setDamaged] = useState(false);
   const [places, setPlaces] = useState<Place[]>([]);
+  const [recents, setRecents] = useState<Recent[]>([]);
   const [types, setTypes] = useState(DEFAULT_TYPES);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [lastRegion, setLastRegion] = useState<Region | null>(null);
@@ -140,6 +146,7 @@ function useStore() {
         read('types', setTypes),
         read('settings', (saved) => setSettings({ ...DEFAULT_SETTINGS, ...saved })),
         read('lastRegion', setLastRegion),
+        read('recents', setRecents),
         loadLookups(),
       ]);
       // Nothing is saved until it's loaded, so the damaged data stays as it is until you choose to reset it
@@ -152,6 +159,10 @@ function useStore() {
   useEffect(() => {
     if (loaded) AsyncStorage.setItem('places', JSON.stringify(places));
   }, [loaded, places]);
+
+  useEffect(() => {
+    if (loaded) AsyncStorage.setItem('recents', JSON.stringify(recents));
+  }, [loaded, recents]);
 
   useEffect(() => {
     if (loaded) AsyncStorage.setItem('types', JSON.stringify(types));
@@ -193,12 +204,40 @@ function useStore() {
     return newType.id;
   }
 
-  function changePlace(id: string, changes: Partial<Place>) {
-    setPlaces((current) => current.map((place) => (place.id === id ? { ...place, ...changes } : place)));
+  // Works for places you're only looking at too. A function gets the latest version of the place
+  function changePlace(id: string, changes: Partial<Place> | ((place: Place) => Partial<Place>)) {
+    const change = <T extends Place>(place: T): T =>
+      place.id === id ? { ...place, ...(typeof changes === 'function' ? changes(place) : changes) } : place;
+    setPlaces((current) => current.map(change));
+    setRecents((current) => current.map((recent) => (recent.added ? recent : change(recent))));
+  }
+
+  // Goes to the top of your recent searches. Any that drop off the end take their photos with them
+  function openRecent({ id, name, address, latitude, longitude }: FoundPlace) {
+    const added = places.some((place) => place.id === id);
+    const recent = recents.find((place) => place.id === id) ?? { id, name, address, latitude, longitude, typeIds: [], added };
+    const latest = [recent, ...recents.filter((place) => place.id !== id)];
+    setRecents(latest.slice(0, MOST_RECENTS));
+    latest.slice(MOST_RECENTS).forEach((place) => place.photos?.forEach(deletePhoto));
+  }
+
+  function clearRecents() {
+    setRecents([]);
+    recents.forEach((place) => place.photos?.forEach(deletePhoto));
+  }
+
+  // Its photos belong to the place from now on
+  function addPlace({ added, ...place }: Recent) {
+    const typeIds = place.typeIds.filter((id) => types.some((type) => type.id === id));
+    setPlaces((current) => [...current, { ...place, typeIds }]);
+    setRecents((current) => current.map((p) => (p.id === place.id ? { ...p, photos: [], google: undefined, added: true } : p)));
+    // Otherwise the new place could be hidden as soon as it's added
+    setFilter(NO_FILTER);
   }
 
   function deletePlace(place: Place) {
     setPlaces((current) => current.filter((p) => p.id !== place.id));
+    setRecents((current) => current.filter((p) => p.id !== place.id));
     place.photos?.forEach(deletePhoto);
   }
 
@@ -211,6 +250,7 @@ function useStore() {
     setLastRegion(null);
     AsyncStorage.removeItem('lastRegion');
     clearLookups();
+    clearRecents();
     setLeaving(null);
     places.forEach((place) => place.photos?.forEach(deletePhoto));
   }
@@ -222,7 +262,8 @@ function useStore() {
     setTypes(data.types);
     setSettings({ ...DEFAULT_SETTINGS, ...data.settings });
     setFilter(NO_FILTER);
-    places.forEach((place) => place.photos?.filter((name) => !kept.has(name)).forEach(deletePhoto));
+    setRecents([]);
+    [...places, ...recents].forEach((place) => place.photos?.filter((name) => !kept.has(name)).forEach(deletePhoto));
   }
 
   // Carries on with everything that could be read, which then saves over the damaged part
@@ -241,7 +282,11 @@ function useStore() {
     places,
     setPlaces,
     changePlace,
+    addPlace,
     deletePlace,
+    recents,
+    openRecent,
+    clearRecents,
     shownPlaces,
     filter,
     filtering,

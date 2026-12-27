@@ -19,13 +19,15 @@ import { WeatherDays } from './WeatherInfo';
 
 type Props = {
   place: Place;
+  // Without this it only shows what's known about the place, and nothing of your own
+  added: boolean;
   weather: ReturnType<typeof useWeather>;
   travel: ReturnType<typeof useTravel>;
   onDragging: (dragging: boolean) => void;
 };
 
 // Everything about a place, shown when its card is open
-export function PlaceDetails({ place, weather, travel, onDragging }: Props) {
+export function PlaceDetails({ place, added, weather, travel, onDragging }: Props) {
   const { changePlace, setPlaces, colours } = useApp();
   const photos = place.photos ?? [];
   const hours = usefulHours(place.google?.hours);
@@ -85,26 +87,33 @@ export function PlaceDetails({ place, weather, travel, onDragging }: Props) {
 
   return (
     <View style={styles.details}>
-      <View style={styles.yours}>
-        <Ridden ridden={place.ridden ?? false} onChange={(ridden) => changePlace(place.id, { ridden })} />
-        <Stars value={place.rating ?? 0} onChange={(rating) => changePlace(place.id, { rating })} />
-      </View>
+      {added && (
+        <View style={styles.yours}>
+          <Ridden ridden={place.ridden ?? false} onChange={(ridden) => changePlace(place.id, { ridden })} />
+          <Stars value={place.rating ?? 0} onChange={(rating) => changePlace(place.id, { rating })} />
+        </View>
+      )}
 
-      <PhotoRow
-        photos={photos}
-        mainPhoto={mainPhotoOf(place)}
-        onChooseMain={(mainPhoto) => changePlace(place.id, { mainPhoto })}
-        onOpen={setViewing}
-        onRemove={confirmRemove}
-        onReorder={savePhotoOrder}
-        onDragging={onDragging}>
-        <Tappable
-          style={[styles.addPhoto, photos.length > 0 && styles.addPhotoTall, { borderColor: colours.line }]}
-          onPress={addPhotos}>
-          <MaterialCommunityIcons name="image-plus" size={22} color={colours.accent} />
-          <Text style={{ color: colours.accent, fontWeight: '600' }}>Add photo or video</Text>
-        </Tappable>
-      </PhotoRow>
+      {(added || photos.length > 0) && (
+        <PhotoRow
+          photos={photos}
+          canChange={added}
+          mainPhoto={mainPhotoOf(place)}
+          onChooseMain={(mainPhoto) => changePlace(place.id, { mainPhoto })}
+          onOpen={setViewing}
+          onRemove={confirmRemove}
+          onReorder={savePhotoOrder}
+          onDragging={onDragging}>
+          {added && (
+            <Tappable
+              style={[styles.addPhoto, photos.length > 0 && styles.addPhotoTall, { borderColor: colours.line }]}
+              onPress={addPhotos}>
+              <MaterialCommunityIcons name="image-plus" size={22} color={colours.accent} />
+              <Text style={{ color: colours.accent, fontWeight: '600' }}>Add photo or video</Text>
+            </Tappable>
+          )}
+        </PhotoRow>
+      )}
 
       {videos.length > 0 && (
         <FramePicker key={videos[0]} video={videos[0]} onPick={(name) => savePhotos([name])} onClose={nextVideo} />
@@ -118,23 +127,27 @@ export function PlaceDetails({ place, weather, travel, onDragging }: Props) {
 
       {hours.length > 0 && <OpeningHours hours={hours} />}
 
-      <TypePicker
-        selected={place.typeIds}
-        onChange={(typeIds) => changePlace(place.id, { typeIds: typeIds.length ? typeIds : [OTHER.id] })}
-      />
+      {added && (
+        <TypePicker
+          selected={place.typeIds}
+          onChange={(typeIds) => changePlace(place.id, { typeIds: typeIds.length ? typeIds : [OTHER.id] })}
+        />
+      )}
 
       <WeatherDays {...weather} />
 
       <GettingThere place={place} {...travel} />
 
-      <TextInput
-        style={[styles.notes, { color: colours.text, backgroundColor: colours.background, borderColor: colours.line }]}
-        placeholder="Add notes"
-        placeholderTextColor={colours.muted}
-        multiline
-        defaultValue={place.notes}
-        onChangeText={(notes) => changePlace(place.id, { notes })}
-      />
+      {added && (
+        <TextInput
+          style={[styles.notes, { color: colours.text, backgroundColor: colours.background, borderColor: colours.line }]}
+          placeholder="Add notes"
+          placeholderTextColor={colours.muted}
+          multiline
+          defaultValue={place.notes}
+          onChangeText={(notes) => changePlace(place.id, { notes })}
+        />
+      )}
     </View>
   );
 }

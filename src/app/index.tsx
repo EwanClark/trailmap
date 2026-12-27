@@ -19,7 +19,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { showDialog } from '../components/Dialog';
 import { ArrowTarget, EdgeArrows } from '../components/EdgeArrows';
 import { FilterButton, Filters, SwipeAway } from '../components/Filters';
-import { NameInput } from '../components/NameInput';
 import { appReady } from '../components/Opening';
 import { Dot, GroupPin, HomePin, PlacePin } from '../components/Pins';
 import { PlaceSearch } from '../components/PlaceSearch';
@@ -42,7 +41,7 @@ function around({ latitude, longitude }: { latitude: number; longitude: number }
 }
 
 export default function MapScreen() {
-  const { places, shownPlaces, clearFilter, setPlaces, types, settings, changeSettings, lastRegion, theme, colours, typeColour } = useApp();
+  const { places, shownPlaces, recents, openRecent, addPlace, types, settings, changeSettings, lastRegion, theme, colours, typeColour } = useApp();
   const { homeStation, homeAddress, openOnMe, openOn, customView, zoomFactor } = settings;
   const home = openOn === 'home' ? homeStation : (homeAddress ?? homeStation);
   // Opening where you left it still needs somewhere for the home button to go, so it uses the custom view if there is one
@@ -78,12 +77,12 @@ export default function MapScreen() {
   // so it's done again once the map is ready
   const goingTo = useRef<Region | null>(null);
 
-  const selected = places.find((place) => place.id === selectedId);
+  // One you've searched for but not added
+  const lookingAt = recents.find((place) => place.id === selectedId && !place.added);
+  const selected = places.find((place) => place.id === selectedId) ?? lookingAt;
   const open = draft ?? selected;
   // The station for the place you have open. It can still be the last place's for a moment
   const station = foundStation?.placeId === selectedId ? foundStation : null;
-  // Places from Google already have a name, a dropped pin needs one
-  const naming = draft?.id.startsWith('pin-') ?? false;
 
   // Google only picks its light or dark map when the map is created, so changing it makes a new map in the same spot
   const mapStart = useMemo(() => region, [theme]);
@@ -203,7 +202,13 @@ export default function MapScreen() {
   }
 
   // Opened from the Places tab. "at" changes each time, so the same place can be opened twice
-  const { place: openedId, at, setView, search } = useLocalSearchParams<{ place?: string; at?: string; setView?: string; search?: string }>();
+  const { place: openedId, at, setView, search, text } = useLocalSearchParams<{
+    place?: string;
+    at?: string;
+    setView?: string;
+    search?: string;
+    text?: string;
+  }>();
   useEffect(() => {
     const place = places.find((p) => p.id === openedId);
     if (place) {
@@ -331,7 +336,7 @@ export default function MapScreen() {
   // Holding the map drops a pin there, like Google Maps. Holding somewhere else moves it
   function holdMap(spot: LatLng) {
     if (mode === 'settingView' || mode === 'viewSaved') return;
-    if (draft && naming) {
+    if (draft) {
       setDraft({ ...draft, latitude: spot.latitude, longitude: spot.longitude });
     } else {
       // The keyboard would cover the map while you're still getting the pin in the right place
@@ -357,25 +362,20 @@ export default function MapScreen() {
   }, [homeView?.latitude, homeView?.longitude, homeView?.longitudeDelta]);
 
   function pickResult(found: FoundPlace) {
-    if (places.some((place) => place.id === found.id)) {
+    openRecent(found);
+    if (isOnGoogle(found) || places.some((place) => place.id === found.id)) {
       select(found.id);
-    } else if (!isOnGoogle(found)) {
+    } else {
       // From coordinates, so it needs a name like any dropped pin
       goTo(found);
       setTypeNameFirst(false);
       newPlaceAt(found);
-    } else {
-      goTo(found);
-      setSelectedId(null);
-      setDraft({ ...found, typeIds: [] });
     }
   }
 
   function addDraft() {
     if (!draft) return;
-    setPlaces([...places, { ...draft, name: draft.name.trim() }]);
-    // Otherwise the new place could be hidden as soon as it's added
-    clearFilter();
+    addPlace({ ...draft, name: draft.name.trim() });
     Keyboard.dismiss();
     select(draft.id);
   }
@@ -385,8 +385,8 @@ export default function MapScreen() {
   const lift = useLift(open ? keyboardCover : 0);
 
   let addLabel = 'Add place';
-  if (draft?.typeIds.length === 0) addLabel = 'Choose a tag first';
-  if (draft?.name.trim() === '') addLabel = 'Add a name first';
+  if (draft?.typeIds.length === 0) addLabel = 'Choose tags';
+  if (draft?.name.trim() === '') addLabel = 'Add a name';
   const canAdd = addLabel === 'Add place';
 
   const arrowTargets: ArrowTarget[] = shownPlaces.map((place) => ({ ...place, colour: typeColour(place.typeIds) }));
@@ -424,7 +424,7 @@ export default function MapScreen() {
           onPress={(event) => {
             if (event.nativeEvent.action === 'marker-press') return;
             // Tapping away from the keyboard shouldn't lose what you're adding
-            if (naming || Keyboard.isVisible()) Keyboard.dismiss();
+            if (draft || Keyboard.isVisible()) Keyboard.dismiss();
             else if (filtersOpen) setFiltersOpen(false);
             else close();
           }}>
@@ -455,7 +455,7 @@ export default function MapScreen() {
               scale={scale}
             />
           )}
-          {(draft ? [...places, draft] : places).map((place) => (
+          {[...places, ...(draft ? [draft] : []), ...(lookingAt ? [lookingAt] : [])].map((place) => (
             <PlacePin
               key={place.id}
               id={place.id}
@@ -629,29 +629,19 @@ export default function MapScreen() {
           {mode === 'normal' && draft && (
             <View style={[styles.card, { backgroundColor: colours.surface, borderColor: colours.line }]}>
               <View style={styles.cardTop}>
-                {naming ? (
-                  <TextInput
-                    key={draft.id}
-                    style={[styles.cardName, styles.nameBox, { color: colours.text }]}
-                    placeholder="Name this place"
-                    placeholderTextColor={colours.muted}
-                    autoFocus={typeNameFirst}
-                    value={draft.name}
-                    onChangeText={(name) => setDraft({ ...draft, name })}
-                  />
-                ) : (
-                  <NameInput
-                    key={draft.id}
-                    name={draft.name}
-                    onChange={(name) => setDraft({ ...draft, name })}
-                    style={[styles.cardName, styles.nameBox]}
-                  />
-                )}
+                <TextInput
+                  key={draft.id}
+                  style={[styles.cardName, styles.nameBox, { color: colours.text }]}
+                  placeholder="Name this place"
+                  placeholderTextColor={colours.muted}
+                  autoFocus={typeNameFirst}
+                  value={draft.name}
+                  onChangeText={(name) => setDraft({ ...draft, name })}
+                />
                 <Tappable onPress={close} hitSlop={12} accessibilityLabel="Close">
                   <MaterialCommunityIcons name="close" size={24} color={colours.muted} />
                 </Tappable>
               </View>
-              {draft.address !== '' && <Text style={{ color: colours.muted }}>{draft.address}</Text>}
               <TypePicker selected={draft.typeIds} onChange={(typeIds) => setDraft({ ...draft, typeIds })} />
               <Tappable
                 style={[styles.addButton, { backgroundColor: colours.accent, opacity: canAdd ? 1 : 0.4 }]}
@@ -669,6 +659,7 @@ export default function MapScreen() {
             <PlaceSearch
               key={searchKey}
               autoFocus={searchKey !== ''}
+              startWith={searchKey ? text : ''}
               placeholder="Search for a place"
               places={places}
               onPick={pickResult}
@@ -694,6 +685,7 @@ export default function MapScreen() {
         {showCard && screen.height > 0 && (
           <PlaceSheet
             place={selected}
+            added={!lookingAt}
             openedFully={openedFully}
             mapHeight={screen.height}
             topSpace={insets.top + 70}

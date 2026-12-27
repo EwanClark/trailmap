@@ -18,11 +18,8 @@ const looking = new Set<string>();
 
 // Saves what Google knows about a place with it, and gets it all again after 3 months
 export function useGoogleInfo(place: Place) {
-  const { setPlaces } = useApp();
-
-  function change(changes: (current: Place) => Partial<Place>) {
-    setPlaces((places) => places.map((p) => (p.id === place.id ? { ...p, ...changes(p) } : p)));
-  }
+  const { changePlace } = useApp();
+  const change = (changes: (current: Place) => Partial<Place>) => changePlace(place.id, changes);
 
   function refreshIn(time: number) {
     change(({ google }) => (google ? { google: { ...google, refreshAfter: Date.now() + time } } : {}));

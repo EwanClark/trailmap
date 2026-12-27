@@ -25,6 +25,7 @@ import { mainPhotoOf } from '../lib/photos';
 import { Place, useApp } from '../lib/store';
 import { STAR } from '../lib/theme';
 import { useWeather } from '../lib/weather';
+import { AddPlace } from './AddPlace';
 import { Backdrop } from './Backdrop';
 import { confirmDelete } from './Dialog';
 import { TravelSummary, useTravel } from './GettingThere';
@@ -36,6 +37,8 @@ import { WeatherSummary } from './WeatherInfo';
 
 type Props = {
   place: Place;
+  // False when you're only looking at it
+  added: boolean;
   // Set when it should start fully open. A new value opens it again
   openedFully: string | null;
   // The height of the map, and how much of it to leave showing when the card is open
@@ -52,7 +55,7 @@ type Props = {
 export type TrainStation = FoundPlace & { placeId: string; isHome: boolean };
 
 // One card for a place. It sits small at the bottom of the map and follows your finger up to show everything
-export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeight, topSpace, keyboardCover, onClose, onSmallHeight, onStation }: Props) {
+export const PlaceSheet = memo(function PlaceSheet({ place, added, openedFully, mapHeight, topSpace, keyboardCover, onClose, onSmallHeight, onStation }: Props) {
   const { types, changePlace, deletePlace, typeColour, colours } = useApp();
   const weather = useWeather(place);
   const travel = useTravel(place);
@@ -252,7 +255,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
                   style={styles.name}
                 />
               ) : (
-                <Text style={[styles.name, styles.nameText, { color: colours.text }]} accessibilityHint="Tap to rename" onPress={() => setRenaming(true)}>
+                <Text style={[styles.name, styles.nameText, { color: colours.text }]} accessibilityHint={added ? 'Tap to rename' : undefined} onPress={added ? () => setRenaming(true) : undefined}>
                   {place.name}
                 </Text>
               )}
@@ -268,26 +271,28 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
                   {hours && ` · ${hours}`}
                 </Text>
               )}
-              <View style={styles.details}>
-                <View style={[styles.dot, { backgroundColor: typeColour(place.typeIds) }]} />
-                <Text style={[styles.types, { color: quiet }]}>
-                  {typeNames.join(', ')}
-                  {!!place.rating && (
-                    <>
-                      {' · '}
-                      <Text style={{ color: STAR }}>★</Text> {place.rating}
-                    </>
-                  )}
-                  {place.ridden && ' · Ridden'}
-                </Text>
-              </View>
+              {added && (
+                <View style={styles.details}>
+                  <View style={[styles.dot, { backgroundColor: typeColour(place.typeIds) }]} />
+                  <Text style={[styles.types, { color: quiet }]}>
+                    {typeNames.join(', ')}
+                    {!!place.rating && (
+                      <>
+                        {' · '}
+                        <Text style={{ color: STAR }}>★</Text> {place.rating}
+                      </>
+                    )}
+                    {place.ridden && ' · Ridden'}
+                  </Text>
+                </View>
+              )}
             </View>
             <View style={styles.buttons}>
               <PlaceMenu
                 place={place}
                 station={closestIsHome ? undefined : station}
                 colour={quiet}
-                onDelete={() => confirmDelete(place, slideAwayAndDelete)}
+                onDelete={added ? () => confirmDelete(place, slideAwayAndDelete) : undefined}
               />
               <Tappable style={styles.close} onPress={() => close()} accessibilityLabel="Close">
                 <MaterialCommunityIcons name="close" size={24} color={quiet} />
@@ -297,6 +302,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
           <View style={styles.summary}>
             <WeatherSummary {...weather} />
             <TravelSummary {...travel} />
+            {!added && <AddPlace key={place.id} place={place} />}
           </View>
         </Pressable>
 
@@ -316,7 +322,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, openedFully, mapHeig
                 listener: ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => setAtTop(nativeEvent.contentOffset.y < 1),
               })}>
               {detailsId === place.id && (
-                <PlaceDetails key={place.id} place={place} weather={weather} travel={travel} onDragging={setDraggingPhoto} />
+                <PlaceDetails key={place.id} place={place} added={added} weather={weather} travel={travel} onDragging={setDraggingPhoto} />
               )}
             </Animated.ScrollView>
           </GestureDetector>

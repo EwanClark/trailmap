@@ -8,6 +8,8 @@ Google gives a free amount every month. Everyone using the app shares it.
 
 You can add about **500 new places a month** for free.
 
+Looking at a place you haven't added uses the same, but adding it afterwards uses nothing more.
+
 Photos are what run out first. Google gives 1,000 a month, and each new place uses 2.
 
 ## How much would I use?

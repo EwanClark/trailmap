@@ -5,6 +5,7 @@ import { BackHandler, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } 
 
 import { Tappable } from './Tappable';
 import { FoundPlace, getPlace, getSuggestions, readCoordinates, Suggestion, wakeServer } from '../lib/google';
+import { searchPlaces } from '../lib/search';
 import { Place, useApp } from '../lib/store';
 import { DANGER } from '../lib/theme';
 
@@ -14,6 +15,7 @@ type Props = {
   // Your own places, to search as well as Google. Coordinates work too when this is set
   places?: Place[];
   autoFocus?: boolean;
+  startWith?: string;
   onPick: (place: FoundPlace) => void;
   onLeftEmpty?: () => void;
   // Adds a "Use my location" button that shows what this finds
@@ -23,24 +25,24 @@ type Props = {
   children?: ReactNode;
 };
 
-export function PlaceSearch({ placeholder, onlyStations, places, autoFocus, onPick, onLeftEmpty, findNearMe, button, children }: Props) {
-  const { colours, types, typeColour } = useApp();
+export function PlaceSearch({ placeholder, onlyStations, places, autoFocus, startWith = '', onPick, onLeftEmpty, findNearMe, button, children }: Props) {
+  const { colours, types, typeColour, recents, clearRecents } = useApp();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(startWith);
+  const [focused, setFocused] = useState(false);
   const [results, setResults] = useState<(Suggestion | FoundPlace)[]>([]);
   const [finding, setFinding] = useState(false);
   const [error, setError] = useState('');
   const [noResults, setNoResults] = useState(false);
 
-  const text = search.trim().toLowerCase();
   const spot = places ? readCoordinates(search) : null;
-  const has = (words: string) => words.toLowerCase().includes(text);
-  const tagIds = types.filter((type) => has(type.name)).map((type) => type.id);
-  // The ones with it in their name go first
-  const mine = !text || !places ? [] : [
-    ...places.filter(({ name }) => has(name)),
-    ...places.filter(({ name, address, typeIds }) => !has(name) && (has(address) || typeIds.some((id) => tagIds.includes(id)))),
-  ];
+  const mine = places && search.trim() ? searchPlaces(places, types, search) : [];
+  // Only on the map, before you've typed anything
+  const showRecents = places !== undefined && focused && search === '';
+  // Newest first. One you've added could have a new name since
+  const recentPlaces = recents.map((recent) => places?.find(({ id }) => id === recent.id) ?? recent);
+  // Your own places are more use than an empty list
+  const quickPicks = recents.length > 0 ? recentPlaces : (places ?? []).slice(0, 10);
   const fromGoogle = results.filter((result) => !mine.some((place) => place.id === result.id));
 
   // Wait for a pause in typing, so it isn't asking Google on every letter
@@ -119,8 +121,12 @@ export function PlaceSearch({ placeholder, onlyStations, places, autoFocus, onPi
           placeholderTextColor={colours.muted}
           value={search}
           onChangeText={setSearch}
-          onFocus={wakeServer}
+          onFocus={() => {
+            setFocused(true);
+            wakeServer();
+          }}
           onBlur={() => {
+            setFocused(false);
             // Asking to use your location closes the keyboard too, and that isn't leaving
             if (search.trim() === '' && !finding && results.length === 0) onLeftEmpty?.();
           }}
@@ -132,7 +138,7 @@ export function PlaceSearch({ placeholder, onlyStations, places, autoFocus, onPi
           </Tappable>
         )}
       </View>
-      {search === '' && children}
+      {search === '' && !showRecents && children}
       {findNearMe && search === '' && results.length === 0 && (
         <Tappable style={[styles.nearMe, { borderTopColor: colours.line }]} disabled={finding} onPress={findMe}>
           <MaterialCommunityIcons name="crosshairs-gps" size={22} color={colours.accent} />
@@ -141,7 +147,32 @@ export function PlaceSearch({ placeholder, onlyStations, places, autoFocus, onPi
       )}
       {error !== '' && <Text style={styles.error}>{error}</Text>}
       {noResults && mine.length === 0 && <Text style={[styles.noResults, { color: colours.muted }]}>No results</Text>}
+      {showRecents && (
+        <View style={styles.recentTitle}>
+          <Text style={{ color: colours.muted, fontWeight: '600' }}>
+            {recents.length > 0 ? 'Recent' : quickPicks.length > 0 ? 'Your places' : 'Your recent searches will show here'}
+          </Text>
+          {recents.length > 0 && (
+            <Tappable hitSlop={12} accessibilityLabel="Clear recent searches" onPress={clearRecents}>
+              <Text style={{ color: colours.accent, fontWeight: '600' }}>Clear</Text>
+            </Tappable>
+          )}
+        </View>
+      )}
       <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
+        {showRecents &&
+          quickPicks.map((place) => {
+            const isMine = places.includes(place);
+            return (
+              <Result
+                key={place.id}
+                place={place}
+                icon={isMine ? 'map-marker' : 'history'}
+                iconColour={isMine ? typeColour(place.typeIds) : colours.muted}
+                onPress={() => pick(place)}
+              />
+            );
+          })}
         {spot && <Result place={spot} icon="map-marker-plus" iconColour={colours.accent} onPress={() => pick(spot)} />}
         {mine.map((place) => (
           <Result key={place.id} place={place} icon="map-marker" iconColour={typeColour(place.typeIds)} onPress={() => pick(place)} />
@@ -162,7 +193,7 @@ export function PlaceSearch({ placeholder, onlyStations, places, autoFocus, onPi
 
 type ResultProps = {
   place: Suggestion;
-  icon?: 'map-marker' | 'map-marker-outline' | 'map-marker-plus';
+  icon?: 'history' | 'map-marker' | 'map-marker-outline' | 'map-marker-plus';
   iconColour: string;
   onPress: () => void;
 };
@@ -185,6 +216,7 @@ const styles = StyleSheet.create({
   box: { flexShrink: 1, borderRadius: 24, borderWidth: 1, overflow: 'hidden' },
   row: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   input: { flex: 1, fontSize: 16 },
+  recentTitle: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 },
   error: { paddingHorizontal: 16, paddingBottom: 12, color: DANGER },
   noResults: { paddingHorizontal: 16, paddingBottom: 14 },
   nearMe: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 16, borderTopWidth: 1 },

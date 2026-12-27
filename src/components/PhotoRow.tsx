@@ -7,6 +7,8 @@ import { Tappable } from './Tappable';
 
 type Props = {
   photos: string[];
+  // Off for a place you haven't added, so you can only look
+  canChange: boolean;
   mainPhoto?: string;
   onChooseMain: (photo: string) => void;
   onOpen: (index: number) => void;
@@ -24,7 +26,7 @@ const STEP = WIDTH + GAP;
 const EDGE = 70;
 
 // A place's photos. Tap one to open it, or hold it and drag to change the order
-export function PhotoRow({ photos, mainPhoto, onChooseMain, onOpen, onRemove, onReorder, onDragging, children }: Props) {
+export function PhotoRow({ photos, canChange, mainPhoto, onChooseMain, onOpen, onRemove, onReorder, onDragging, children }: Props) {
   const screen = useWindowDimensions();
   const [dragging, setDragging] = useState<string | null>(null);
   // How far each photo has moved from its place. Dropping one starts these again, in the same update as the new order
@@ -44,7 +46,7 @@ export function PhotoRow({ photos, mainPhoto, onChooseMain, onOpen, onRemove, on
     Animated.timing(moveOf(photo), { toValue, duration: 150, useNativeDriver: false });
 
   function start(index: number) {
-    if (drag.current || photos.length < 2) return;
+    if (!canChange || drag.current || photos.length < 2) return;
     drag.current = { from: index, to: index, fingerStart: finger.current, scrolledStart: row.current.scrolled, dropped: false };
     setDragging(photos[index]);
     onDragging(true);
@@ -126,7 +128,7 @@ export function PhotoRow({ photos, mainPhoto, onChooseMain, onOpen, onRemove, on
             ]}>
             <Tappable
               accessibilityLabel="Open photo"
-              accessibilityHint="Hold and drag to change the order"
+              accessibilityHint={canChange ? 'Hold and drag to change the order' : undefined}
               delayLongPress={300}
               onLongPress={() => start(index)}
               onPress={() => {
@@ -134,7 +136,7 @@ export function PhotoRow({ photos, mainPhoto, onChooseMain, onOpen, onRemove, on
               }}>
               <Image source={{ uri: photoUri(photo) }} style={styles.photo} />
             </Tappable>
-            {photos.length > 1 && (
+            {canChange && photos.length > 1 && (
               <Tappable
                 style={styles.main}
                 hitSlop={8}
@@ -145,9 +147,11 @@ export function PhotoRow({ photos, mainPhoto, onChooseMain, onOpen, onRemove, on
                 {photo === mainPhoto && <Text style={styles.mainText}>Main photo</Text>}
               </Tappable>
             )}
-            <Tappable style={styles.remove} hitSlop={8} accessibilityLabel="Remove photo" onPress={() => onRemove(photo)}>
-              <MaterialCommunityIcons name="close" size={16} color="#fff" />
-            </Tappable>
+            {canChange && (
+              <Tappable style={styles.remove} hitSlop={8} accessibilityLabel="Remove photo" onPress={() => onRemove(photo)}>
+                <MaterialCommunityIcons name="close" size={16} color="#fff" />
+              </Tappable>
+            )}
           </Animated.View>
         ))}
         {children}

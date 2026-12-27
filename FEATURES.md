@@ -33,7 +33,7 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 
 ### 1. Map
 - Full-size Google map showing your places as pins
-- Search bar at the top, with the filters in it. It finds your own places first, by name, town or tag, then Google's
+- Search bar at the top, with the filters in it. It finds your own places first, by name, town or tag, then Google's. Your last 10 searches show when you tap it, newest first, or your own places if there aren't any yet
 - Add button and current location button, which you can turn off
 - Pins are coloured dots that get slightly smaller as you zoom out, with names that fade in when you're close
 - Places on top of each other join into one pin with a small number on it; tap it to zoom in and split them up
@@ -73,12 +73,12 @@ Add photos from your gallery, or pick a video and slide to the frame you want, w
 Tap a photo to see it full screen, and swipe for the next one. Hold a photo and drag it to change the order. The main photo is a faded backdrop behind the top of the card: it's the first one until you tap the icon on another. Tap the name to change it. The three dots have its website, Google Maps, Trainline and delete. These all work without opening the card first.
 
 ### 3. Add a place
-There are three ways in, and all end at the same short form:
-- **Search:** find it on Google Maps by name, tap the result, add it. Coordinates work too
+There are three ways in:
+- **Search:** find it on Google Maps by name and tap the result. Its card opens with the photos, weather and how to get there, so you can look without adding it. Coordinates work too
 - **Hold the map:** a pin drops where you hold, and holding somewhere else moves it
 - **Pan and pin:** press the pin button, move the map under a fixed centre pin, then press "Add here"
 
-Only a name and a tag are needed, and you can add a new tag right there. Notes, photos and a rating can wait. A new place starts as **not rated**, not 3 stars.
+Tap Add place when you want to keep it. Only a name and a tag are needed, and you can add a new tag right there. Notes, photos and a rating can wait. A new place starts as **not rated**, not 3 stars.
 
 ### 4. Filters
 - Tags

@@ -19,7 +19,8 @@ type Props = {
   // The station you'd get the train to, if there is one
   station?: FoundPlace;
   colour: string;
-  onDelete: () => void;
+  // Not there for a place you haven't added
+  onDelete?: () => void;
 };
 
 // The three dots on a place's card
@@ -40,7 +41,7 @@ export function PlaceMenu({ place, station, colour, onDelete }: Props) {
     : `query=${place.latitude},${place.longitude}`;
 
   function open() {
-    const rows = 2 + (website ? 1 : 0) + (homeStation && station ? 1 : 0);
+    const rows = 1 + (onDelete ? 1 : 0) + (website ? 1 : 0) + (homeStation && station ? 1 : 0);
     const height = rows * ROW + 20;
     button.current?.measureInWindow((x, y) => setTop(Math.min(y, screen.height - insets.bottom - height)));
   }
@@ -80,9 +81,11 @@ export function PlaceMenu({ place, station, colour, onDelete }: Props) {
                 <Image source={TRAINLINE} fadeDuration={0} style={[styles.logo, styles.rounded]} />
               </Item>
             )}
-            <Item name="Delete" colour={DANGER} onPress={() => choose(onDelete)}>
-              <MaterialCommunityIcons name="trash-can-outline" size={22} color={DANGER} />
-            </Item>
+            {onDelete && (
+              <Item name="Delete" colour={DANGER} onPress={() => choose(onDelete)}>
+                <MaterialCommunityIcons name="trash-can-outline" size={22} color={DANGER} />
+              </Item>
+            )}
           </View>
         </Modal>
       )}
