@@ -92,6 +92,7 @@ Swipe the filters up to close them. The map and the Places tab share the same fi
 - A list of everything you've saved, with its star rating and a tick if you've ridden it. Tap one to open its full card, with the map centred on it behind, or delete it
 - Search them by name, town or tag. The filters are in the search bar and work together with it, and it can carry on to the map if it's not there
 - Put them in your own order by dragging the handles, or sort by nearest home, rating or name. The sorting is with the filters, and it's remembered
+- My places and Tags at the top each show how many you have
 - Add place at the top takes you to the search bar on the map
 - Tags have the same search. Add with the button at the top, rename, remove, or tap its colour to change it. Pick a colour, mix your own or type its hex code. A new tag goes to the top, with a colour you haven't used yet. "Other" is always there
 

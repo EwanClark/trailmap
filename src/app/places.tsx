@@ -19,7 +19,7 @@ import { OTHER, Place, PlaceType, useApp } from '../lib/store';
 import { STAR } from '../lib/theme';
 
 export default function PlacesScreen() {
-  const { places, colours } = useApp();
+  const { places, types, colours } = useApp();
   const insets = useSafeAreaInsets();
   const [showing, setShowing] = useState<'places' | 'types'>('places');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -60,8 +60,8 @@ export default function PlacesScreen() {
       </View>
       <Choices
         options={[
-          { value: 'places', label: 'My places' },
-          { value: 'types', label: 'Tags' },
+          { value: 'places', label: `My places ${places.length}` },
+          { value: 'types', label: `Tags ${types.length}` },
         ]}
         value={showing}
         onChange={setShowing}
