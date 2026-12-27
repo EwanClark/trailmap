@@ -99,13 +99,16 @@ export const OTHER: PlaceType = { id: 'other', name: 'Other', colour: '#7d858d' 
 
 const DEFAULT_TYPES: PlaceType[] = [
   { id: 'bike-park', name: 'Bike park', colour: '#c92a2a' },
-  { id: 'pump-track', name: 'Pump track', colour: '#1c7ed6' },
-  { id: 'jumps', name: 'Jumps', colour: '#2f9e44' },
+  { id: 'uplift', name: 'Uplift', colour: '#0ca678' },
   { id: 'trails', name: 'Trails', colour: '#7048e8' },
+  { id: 'jumps', name: 'Jumps', colour: '#2f9e44' },
+  { id: 'pump-track', name: 'Pump track', colour: '#1c7ed6' },
+  { id: 'skate-park', name: 'Skate park', colour: '#f59f00' },
+  { id: 'dj-recommended', name: 'DJ recommended', colour: '#8d6e63' },
   { id: 'urban-feature', name: 'Urban feature', colour: '#e64980' },
   { id: 'bike-shop', name: 'Bike shop', colour: '#f76707' },
-  { id: 'uplift', name: 'Uplift', colour: '#0ca678' },
-  { id: 'dj-recommended', name: 'DJ recommended', colour: '#8d6e63' },
+  { id: 'entrance', name: 'Entrance', colour: '#82c91e' },
+  { id: 'exit', name: 'Exit', colour: '#ae3ec9' },
   OTHER,
 ];
 
