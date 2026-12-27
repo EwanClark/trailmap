@@ -118,6 +118,10 @@ function useStore() {
   const [lastRegion, setLastRegion] = useState<Region | null>(null);
   // Not saved, so places are never missing when the app opens
   const [filter, setFilter] = useState(NO_FILTER);
+  // When you're planning to go, for Trainline and Google Maps
+  const [leaving, setLeaving] = useState<Date | null>(null);
+  // The time is kept while this is on, so you can switch back to it
+  const [leavingNow, setLeavingNow] = useState(true);
 
   useEffect(() => {
     async function load() {
@@ -207,6 +211,7 @@ function useStore() {
     setLastRegion(null);
     AsyncStorage.removeItem('lastRegion');
     clearLookups();
+    setLeaving(null);
     places.forEach((place) => place.photos?.forEach(deletePhoto));
   }
 
@@ -248,6 +253,10 @@ function useStore() {
     addType,
     settings: { ...settings, openOn: getOpenOn(settings) },
     lastRegion,
+    leaving,
+    setLeaving,
+    leavingNow,
+    setLeavingNow,
     changeSettings: (changes: Partial<Settings>) => setSettings((current) => ({ ...current, ...changes })),
     // What it really looks like, so never "device"
     theme,

@@ -4,6 +4,7 @@ import { Image, Linking, Modal, Pressable, StyleSheet, Text, useWindowDimensions
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FoundPlace, isOnGoogle } from '../lib/google';
+import { useLeaving } from '../lib/leaving';
 import { Place, useApp } from '../lib/store';
 import { ACCENTS, DANGER } from '../lib/theme';
 import { openTrainline } from '../lib/trainline';
@@ -24,6 +25,7 @@ type Props = {
 // The three dots on a place's card
 export function PlaceMenu({ place, station, colour, onDelete }: Props) {
   const { colours, settings } = useApp();
+  const leaving = useLeaving();
   const { homeStation, age } = settings;
   const screen = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -74,7 +76,7 @@ export function PlaceMenu({ place, station, colour, onDelete }: Props) {
               <Image source={GOOGLE_MAPS} fadeDuration={0} style={styles.logo} />
             </Item>
             {homeStation && station && (
-              <Item name="Trainline" colour={colours.text} onPress={() => choose(() => openTrainline(homeStation, station, age))}>
+              <Item name="Trainline" colour={colours.text} onPress={() => choose(() => openTrainline(homeStation, station, age, leaving))}>
                 <Image source={TRAINLINE} fadeDuration={0} style={[styles.logo, styles.rounded]} />
               </Item>
             )}

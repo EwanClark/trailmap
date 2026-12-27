@@ -17,17 +17,16 @@ async function getCode(station: FoundPlace): Promise<string> {
   return match.code;
 }
 
-// The trains between two stations from 9am tomorrow. This is the link Trainline has for other apps to use,
+// The trains between two stations, from now unless you've chosen a time. This is the link Trainline has for other apps to use,
 // so it opens in theirs if you have it
-async function getLink(from: FoundPlace, to: FoundPlace, age: number | null) {
+async function getLink(from: FoundPlace, to: FoundPlace, age: number | null, leaving: Date | null) {
   const [origin, destination] = await Promise.all([getCode(from), getCode(to)]);
   const now = new Date();
-  // In UTC, so it's always just the date
-  const tomorrow = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + 1)).toISOString().slice(0, 10);
   const query = Object.entries({
     origin,
     destination,
-    outboundTime: `${tomorrow}T09:00:00`,
+    // Sweden writes it like this too, such as 2027-01-09 10:30:00
+    outboundTime: (leaving ?? now).toLocaleString('sv').replace(' ', 'T'),
     outboundType: 'departAfter',
     // Their app wants a birthday, written exactly like this. Anyone born on 1 January has already turned their age
     ...(age && { 'passengers[]': JSON.stringify([{ dob: `${now.getFullYear() - age}-01-01T00:00:00.0000000Z` }]) }),
@@ -35,9 +34,9 @@ async function getLink(from: FoundPlace, to: FoundPlace, age: number | null) {
   return `${URL}/dpi/universal/mcp?${query.join('&')}`;
 }
 
-export async function openTrainline(from: FoundPlace, to: FoundPlace, age: number | null) {
+export async function openTrainline(from: FoundPlace, to: FoundPlace, age: number | null, leaving: Date | null) {
   try {
-    await Linking.openURL(await getLink(from, to, age));
+    await Linking.openURL(await getLink(from, to, age, leaving));
   } catch {
     showDialog({ title: "Couldn't open Trainline", message: `It couldn't find the trains to ${to.name}. Check your connection and try again.` });
   }

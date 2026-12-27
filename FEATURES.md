@@ -125,6 +125,9 @@ Swipe the filters up to close them. The map and the Places tab share the same fi
 
 ### Getting there
 
+**Leaving**
+- Tap Set time beside Getting there to choose the day and time you're going, and Trainline and Google Maps open on it. Tap Now to leave now instead, and tap your time to switch back. It's the same for every place until the time passes or the app closes
+
 **Home station**
 - Optional. Choose any station by searching for it, or pick from the closest ones to you
 - Your location is only asked for when you pick something that needs it
@@ -138,12 +141,12 @@ Swipe the filters up to close them. The map and the Places tab share the same fi
 - Looks at the two nearest stations and shows the one with the shorter ride
 - A small arrow shows the other station and how much longer the ride is, in case there's a replacement bus
 - A button opens the whole journey to the place by public transport in Google Maps, starting from your home station. The one on the other station goes to that station
-- A Trainline button opens it with the trains from your home station to that station, from 9am tomorrow. It's in the three dots too, for the closest station. It only shows once you've added a home station
+- A Trainline button opens it with the trains from your home station to that station, from now or the time you chose. It's in the three dots too, for the closest station. It only shows once you've added a home station
 - If the closest one is your home station, it says so and gives you the ride from home instead
 
 **Drive**
 - Drive time from your home address, or your home station if you haven't added one. It doesn't count traffic
-- A button opens the directions in Google Maps, starting from where you are and with live traffic
+- A button opens the directions in Google Maps, starting from where you are and with live traffic. If you've chosen a time, it starts from home instead
 
 **Ride**
 - Ride time from your home address, or your home station if you haven't added one
