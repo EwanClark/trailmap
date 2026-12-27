@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
-import { LayoutAnimation, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ComponentRef, ReactNode, RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Keyboard, LayoutAnimation, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Choices } from '../components/Choices';
@@ -14,6 +14,7 @@ import { Tappable } from '../components/Tappable';
 import { milesBetween } from '../lib/drive';
 import type { FoundPlace } from '../lib/google';
 import { HOME, STATION } from '../lib/groups';
+import { searchPlaces } from '../lib/search';
 import { OTHER, Place, PlaceType, useApp } from '../lib/store';
 import { STAR } from '../lib/theme';
 
@@ -23,13 +24,20 @@ export default function PlacesScreen() {
   const [showing, setShowing] = useState<'places' | 'types'>('places');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [addingType, setAddingType] = useState(false);
+  const [search, setSearch] = useState('');
   const page = useRef<Page>({ view: null, scrolled: 0, height: 0, contentHeight: 0 });
   const canFilter = showing === 'places' && places.length > 0;
   const router = useRouter();
 
   // The time makes it a new request each time, so it works more than once
-  function searchOnMap() {
-    router.navigate({ pathname: '/', params: { search: String(Date.now()) } });
+  function searchOnMap(text = '') {
+    router.navigate({ pathname: '/', params: { search: String(Date.now()), text } });
+  }
+
+  function addType() {
+    // Otherwise the new tag could be hidden by the search
+    setSearch('');
+    setAddingType(true);
   }
 
   return (
@@ -47,11 +55,8 @@ export default function PlacesScreen() {
       keyboardShouldPersistTaps="handled">
       <View style={styles.titleRow}>
         <Text style={[styles.title, { color: colours.text }]}>Places</Text>
-        <View style={styles.titleButtons}>
-          {showing === 'places' && <AddButton label="Add place" onPress={searchOnMap} />}
-          {showing === 'types' && !addingType && <AddButton label="Add tag" onPress={() => setAddingType(true)} />}
-          {canFilter && <FilterButton onPress={() => setFiltersOpen(!filtersOpen)} />}
-        </View>
+        {showing === 'places' && <AddButton label="Add place" onPress={() => searchOnMap()} />}
+        {showing === 'types' && !addingType && <AddButton label="Add tag" onPress={addType} />}
       </View>
       <Choices
         options={[
@@ -61,17 +66,34 @@ export default function PlacesScreen() {
         value={showing}
         onChange={setShowing}
       />
-      {canFilter && filtersOpen && (
-        <View style={styles.filtersArea}>
-          <SwipeAway onClose={() => setFiltersOpen(false)}>
-            <View style={[styles.filters, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+      {(showing === 'types' || places.length > 0) && (
+        <SearchBox
+          placeholder={showing === 'places' ? 'Search your places and tags' : 'Search your tags'}
+          value={search}
+          onChange={setSearch}
+          button={
+            canFilter && (
+              <FilterButton
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setFiltersOpen(!filtersOpen);
+                }}
+              />
+            )
+          }>
+          {canFilter && filtersOpen && (
+            <SwipeAway onClose={() => setFiltersOpen(false)}>
               <SortPicker />
               <Filters onClose={() => setFiltersOpen(false)} />
-            </View>
-          </SwipeAway>
-        </View>
+            </SwipeAway>
+          )}
+        </SearchBox>
       )}
-      {showing === 'places' ? <PlaceList page={page} /> : <TypeList adding={addingType} onAdded={() => setAddingType(false)} />}
+      {showing === 'places' ? (
+        <PlaceList page={page} search={search} onSearchMap={searchOnMap} />
+      ) : (
+        <TypeList search={search} adding={addingType} onAdded={() => setAddingType(false)} />
+      )}
     </ScrollView>
   );
 }
@@ -83,6 +105,51 @@ function AddButton({ label, onPress }: { label: string; onPress: () => void }) {
       <MaterialCommunityIcons name="plus" size={20} color={colours.accent} />
       <Text style={{ color: colours.accent, fontSize: 16, fontWeight: '600' }}>{label}</Text>
     </Tappable>
+  );
+}
+
+type SearchBoxProps = { placeholder: string; value: string; onChange: (text: string) => void; button: ReactNode; children: ReactNode };
+
+// The filters open inside it, like they do on the map
+function SearchBox({ placeholder, value, onChange, button, children }: SearchBoxProps) {
+  const { colours } = useApp();
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+
+  // Android's back swipe clears the search first
+  const searching = value !== '';
+  useFocusEffect(
+    useCallback(() => {
+      const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (searching) onChange('');
+        return searching;
+      });
+      return () => listener.remove();
+    }, [searching]),
+  );
+
+  return (
+    <View style={[styles.search, { backgroundColor: colours.surface, borderColor: colours.line }]}>
+      <View style={styles.searchRow}>
+        <Tappable onPress={() => input.current?.focus()} hitSlop={12} accessibilityLabel="Search">
+          <MaterialCommunityIcons name="magnify" size={22} color={colours.muted} />
+        </Tappable>
+        <TextInput
+          ref={input}
+          style={[styles.grow, styles.name, { color: colours.text }]}
+          placeholder={placeholder}
+          placeholderTextColor={colours.muted}
+          value={value}
+          onChangeText={onChange}
+        />
+        {searching && (
+          <Tappable onPress={() => onChange('')} hitSlop={8} accessibilityLabel="Clear search">
+            <MaterialCommunityIcons name="close" size={22} color={colours.muted} />
+          </Tappable>
+        )}
+        {button}
+      </View>
+      {children}
+    </View>
   );
 }
 
@@ -106,7 +173,9 @@ function SortPicker() {
   );
 }
 
-function PlaceList({ page }: { page: RefObject<Page> }) {
+type PlaceListProps = { page: RefObject<Page>; search: string; onSearchMap: (text: string) => void };
+
+function PlaceList({ page, search, onSearchMap }: PlaceListProps) {
   const { places, setPlaces, shownPlaces, filtering, clearFilter, deletePlace, types, typeColour, settings, changeSettings, colours } = useApp();
   const { homeAddress, homeStation } = settings;
   const router = useRouter();
@@ -114,7 +183,10 @@ function PlaceList({ page }: { page: RefObject<Page> }) {
   // Without a home there's nothing to be near
   const sortBy = settings.sortBy === 'home' && !home ? 'mine' : settings.sortBy;
 
-  const sorted = [...shownPlaces];
+  const searching = search.trim() !== '';
+  // The search and the filters work together
+  const found = searching ? searchPlaces(shownPlaces, types, search) : shownPlaces;
+  const sorted = [...found];
   if (sortBy === 'home' && home) sorted.sort((a, b) => milesBetween(home, a) - milesBetween(home, b));
   if (sortBy === 'rating') sorted.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
   if (sortBy === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name));
@@ -146,10 +218,10 @@ function PlaceList({ page }: { page: RefObject<Page> }) {
     );
   }
 
-  // Home and the station aren't rated or ridden, so they're left out while filtering
+  // Home and the station aren't rated or ridden, so they're left out while filtering or searching
   return (
     <>
-      {homeAddress && !filtering && (
+      {homeAddress && !filtering && !searching && (
         <HomeRow
           icon="home"
           label="Home"
@@ -158,7 +230,7 @@ function PlaceList({ page }: { page: RefObject<Page> }) {
           onRemove={() => confirmRemoveHome('address', () => changeSettings({ homeAddress: null }))}
         />
       )}
-      {homeStation && !filtering && (
+      {homeStation && !filtering && !searching && (
         <HomeRow
           icon="train"
           label="Home station"
@@ -170,16 +242,18 @@ function PlaceList({ page }: { page: RefObject<Page> }) {
       {places.length === 0 && (
         <Text style={{ color: colours.muted }}>No places yet. Tap Add place to search for one, or hold down on the map to drop a pin.</Text>
       )}
-      {filtering && shownPlaces.length === 0 && (
+      {(filtering || searching) && found.length === 0 && (
         <View style={styles.noMatches}>
-          <Text style={{ color: colours.muted }}>No places match your filters</Text>
-          <Tappable hitSlop={12} onPress={clearFilter}>
-            <Text style={{ color: colours.accent, fontWeight: '600' }}>Clear filters</Text>
-          </Tappable>
+          <Text style={{ color: colours.muted }}>No places match your {searching ? 'search' : 'filters'}</Text>
+          {filtering && (
+            <Tappable hitSlop={12} onPress={clearFilter}>
+              <Text style={{ color: colours.accent, fontWeight: '600' }}>Clear filters</Text>
+            </Tappable>
+          )}
         </View>
       )}
       {/* Dragging while some are hidden would put them somewhere you can't see */}
-      {sortBy === 'mine' && !filtering ? (
+      {sortBy === 'mine' && !filtering && !searching ? (
         <View style={styles.dragList}>
           <DragList items={places} page={page} renderItem={renderPlace} onReorder={setPlaces} />
         </View>
@@ -189,6 +263,12 @@ function PlaceList({ page }: { page: RefObject<Page> }) {
             {renderPlace(place)}
           </View>
         ))
+      )}
+      {searching && (
+        <Tappable style={styles.searchMap} hitSlop={6} onPress={() => onSearchMap(search.trim())}>
+          <MaterialCommunityIcons name="map-search-outline" size={22} color={colours.accent} />
+          <Text style={[styles.grow, { color: colours.accent, fontSize: 16, fontWeight: '600' }]}>Search the map for "{search.trim()}"</Text>
+        </Tappable>
       )}
     </>
   );
@@ -212,11 +292,12 @@ function HomeRow({ icon, label, place, onOpen, onRemove }: HomeRowProps) {
   );
 }
 
-function TypeList({ adding, onAdded }: { adding: boolean; onAdded: () => void }) {
+function TypeList({ search, adding, onAdded }: { search: string; adding: boolean; onAdded: () => void }) {
   const { places, setPlaces, types, setTypes, addType, colours } = useApp();
   // The one whose colours are showing
   const [openId, setOpenId] = useState<string | null>(null);
-  const ownTypes = types.filter((type) => type.id !== OTHER.id);
+  const found = types.filter((type) => type.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const ownTypes = found.filter((type) => type.id !== OTHER.id);
 
   // Leaving the tab finishes adding a type
   useFocusEffect(useCallback(() => onAdded, []));
@@ -270,11 +351,14 @@ function TypeList({ adding, onAdded }: { adding: boolean; onAdded: () => void })
           {openId === type.id && <ColourPicker colour={type.colour} onChange={(colour) => change(type.id, { colour })} />}
         </View>
       ))}
-      <View style={[styles.row, { borderBottomColor: colours.line }]}>
-        <View style={[styles.typeColour, { backgroundColor: OTHER.colour }]} />
-        <Text style={[styles.grow, styles.name, { color: colours.text }]}>{OTHER.name}</Text>
-        <MaterialCommunityIcons name="lock-outline" size={22} color={colours.muted} accessibilityLabel="Can't be deleted" />
-      </View>
+      {found.some((type) => type.id === OTHER.id) && (
+        <View style={[styles.row, { borderBottomColor: colours.line }]}>
+          <View style={[styles.typeColour, { backgroundColor: OTHER.colour }]} />
+          <Text style={[styles.grow, styles.name, { color: colours.text }]}>{OTHER.name}</Text>
+          <MaterialCommunityIcons name="lock-outline" size={22} color={colours.muted} accessibilityLabel="Can't be deleted" />
+        </View>
+      )}
+      {found.length === 0 && <Text style={[styles.noTags, { color: colours.muted }]}>No tags match your search</Text>}
     </>
   );
 }
@@ -317,9 +401,10 @@ function DeleteButton({ label, onPress }: { label: string; onPress: () => void }
 const styles = StyleSheet.create({
   screen: { padding: 16, paddingBottom: 40, gap: 14 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: 4 },
-  // The space above the filters slides away with them, so nothing jumps at the end
-  filtersArea: { marginTop: -14 },
-  filters: { marginTop: 14, borderRadius: 24, borderWidth: 1 },
+  search: { borderRadius: 24, borderWidth: 1, overflow: 'hidden' },
+  searchRow: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16 },
+  searchMap: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
+  noTags: { textAlign: 'center', paddingVertical: 24 },
   noMatches: { alignItems: 'center', gap: 12, paddingVertical: 24 },
   sort: { gap: 10, padding: 16, paddingBottom: 0 },
   sortLabel: { fontSize: 15 },
@@ -335,6 +420,5 @@ const styles = StyleSheet.create({
   homeIcon: { marginHorizontal: -3 },
   type: { gap: 12 },
   typeColour: { width: 26, height: 26, borderRadius: 13 },
-  titleButtons: { flexDirection: 'row', alignItems: 'center', gap: 22 },
   add: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });
