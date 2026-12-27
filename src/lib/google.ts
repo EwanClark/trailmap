@@ -7,6 +7,11 @@ export type Suggestion = { id: string; name: string; address: string };
 export type Spot = { latitude: number; longitude: number };
 export type FoundPlace = Suggestion & Spot;
 
+// The server goes to sleep when it's not used, and takes a second to wake up. This doesn't ask Google anything
+export function wakeServer() {
+  fetch(SERVER).catch(() => {});
+}
+
 async function askGoogle(question: object) {
   const response = await fetch(SERVER, {
     method: 'POST',

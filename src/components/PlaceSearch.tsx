@@ -4,7 +4,7 @@ import { ComponentRef, ReactNode, useCallback, useEffect, useRef, useState } fro
 import { BackHandler, Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Tappable } from './Tappable';
-import { FoundPlace, getPlace, getSuggestions, Suggestion } from '../lib/google';
+import { FoundPlace, getPlace, getSuggestions, Suggestion, wakeServer } from '../lib/google';
 import { useApp } from '../lib/store';
 import { DANGER } from '../lib/theme';
 
@@ -106,6 +106,7 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
           placeholderTextColor={colours.muted}
           value={search}
           onChangeText={setSearch}
+          onFocus={wakeServer}
           onBlur={() => {
             // Asking to use your location closes the keyboard too, and that isn't leaving
             if (search.trim() === '' && !finding && results.length === 0) onLeftEmpty?.();
