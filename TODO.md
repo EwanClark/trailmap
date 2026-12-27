@@ -18,4 +18,4 @@ Once most of the features are built, go through the whole app and make it look a
 - [ ] Move Google searches to Supabase, so the key isn't inside the app
 - [ ] Handle corrupted saved data, and make search errors clearer (after the Supabase move)
 - [x] Back up places and photos
-- [ ] Replace Expo's placeholder app icons
+- [x] Replace Expo's placeholder app icons

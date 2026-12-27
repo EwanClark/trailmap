@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ReactNode, useEffect, useState } from 'react';
-import { Animated, BackHandler, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, BackHandler, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApp } from '../lib/store';
@@ -9,9 +9,12 @@ import { Choices, Swatches } from './Choices';
 import { HomePlace } from './HomePlace';
 import { Tappable } from './Tappable';
 
+const APP_ICON = require('../../assets/icon.png');
+
 const STEPS = [
   {
-    icon: 'map-marker-radius',
+    // Shows the app's own icon
+    icon: null,
     title: 'Welcome to Trailmap',
     text: 'Your own map of the MTB places you find.',
   },
@@ -48,6 +51,7 @@ export function Welcome() {
   const { settings, changeSettings, colours } = useApp();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
+  const { icon } = STEPS[step];
   const [goingBack, setGoingBack] = useState(false);
   const [progress] = useState(() => new Animated.Value(1 / STEPS.length));
 
@@ -88,9 +92,13 @@ export function Welcome() {
 
       <ScrollView keyboardShouldPersistTaps="handled">
         <SlideIn key={step} fromLeft={goingBack}>
-          <View style={[styles.icon, { backgroundColor: colours.accent }]}>
-            <MaterialCommunityIcons name={STEPS[step].icon} size={36} color="#fff" />
-          </View>
+          {icon ? (
+            <View style={[styles.icon, { backgroundColor: colours.accent }]}>
+              <MaterialCommunityIcons name={icon} size={36} color="#fff" />
+            </View>
+          ) : (
+            <Image source={APP_ICON} style={[styles.icon, { borderWidth: 1, borderColor: colours.line }]} />
+          )}
           <Text style={[styles.title, { color: colours.text }]}>{STEPS[step].title}</Text>
           <Text style={[styles.text, { color: colours.muted }]}>{STEPS[step].text}</Text>
 
