@@ -1,10 +1,11 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFonts } from 'expo-font';
-import { Tabs } from 'expo-router';
+import { TabList, TabSlot, TabSlotProps, Tabs, TabTrigger, TabTriggerSlotProps } from 'expo-router/ui';
 import { StatusBar } from 'expo-status-bar';
 import { ReactNode, useEffect } from 'react';
-import { Appearance, Keyboard, Platform, StyleSheet, View } from 'react-native';
+import { Appearance, Keyboard, Platform, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Dialog } from '../components/Dialog';
 import { appReady, Opening } from '../components/Opening';
@@ -30,6 +31,7 @@ export default function RootLayout() {
 
 function TabLayout() {
   const { colours, settings, changeSettings, theme } = useApp();
+  const insets = useSafeAreaInsets();
   // Makes pop-ups and the keyboard match the app
   useEffect(() => Appearance.setColorScheme(settings.theme === 'device' ? 'auto' : settings.theme), [settings.theme]);
 
@@ -52,39 +54,28 @@ function TabLayout() {
   return (
     <>
       {settings.welcomed ? (
-        <Tabs
-          // The map stays still behind the keyboard, and moves its card up instead
-          screenLayout={({ children, route }) => <AboveKeyboard enabled={route.name !== 'index'}>{children}</AboveKeyboard>}
-          screenOptions={{
-            headerShown: false,
-            // Presses like the app's other buttons. The tab bar asks for Android's big ripple, so that's turned off
-            tabBarButton: ({ ref, ...props }) => <Tappable {...props} android_ripple={undefined} />,
-            tabBarActiveTintColor: colours.accent,
-            tabBarInactiveTintColor: colours.muted,
-            tabBarStyle: { backgroundColor: colours.surface, borderTopColor: colours.line },
-            sceneStyle: { backgroundColor: colours.background },
-          }}>
-          <Tabs.Screen
-            name="index"
-            options={{
-              title: 'Map',
-              tabBarIcon: ({ focused }) => <TabIcon name="map-outline" focused={focused} />,
-            }}
-          />
-          <Tabs.Screen
-            name="places"
-            options={{
-              title: 'Places',
-              tabBarIcon: ({ focused }) => <TabIcon name="format-list-bulleted" focused={focused} />,
-            }}
-          />
-          <Tabs.Screen
-            name="settings"
-            options={{
-              title: 'Settings',
-              tabBarIcon: ({ focused }) => <TabIcon name="cog-outline" focused={focused} />,
-            }}
-          />
+        <Tabs>
+          <TabSlot detachInactiveScreens={false} renderFn={renderScreen} />
+          <TabList asChild>
+            <View
+              style={{
+                ...styles.tabBar,
+                height: 49 + insets.bottom,
+                paddingBottom: insets.bottom,
+                backgroundColor: colours.surface,
+                borderTopColor: colours.line,
+              }}>
+              <TabTrigger name="index" href="/" asChild>
+                <TabButton icon="map-outline" label="Map" />
+              </TabTrigger>
+              <TabTrigger name="places" href="/places" asChild>
+                <TabButton icon="format-list-bulleted" label="Places" />
+              </TabTrigger>
+              <TabTrigger name="settings" href="/settings" asChild>
+                <TabButton icon="cog-outline" label="Settings" />
+              </TabTrigger>
+            </View>
+          </TabList>
         </Tabs>
       ) : (
         <AboveKeyboard>
@@ -109,11 +100,46 @@ function AboveKeyboard({ enabled = true, children }: { enabled?: boolean; childr
   );
 }
 
-function TabIcon({ name, focused }: { name: 'map-outline' | 'format-list-bulleted' | 'cog-outline'; focused: boolean }) {
+// Expo's usual tabs take the map off the screen when you leave it, and it gets made again when you come back.
+// The old ones never leave the phone's memory, so the app ends up crashing. This only makes the other tabs invisible.
+// display: 'none' and zIndex can't be used, as they take the map off the screen too
+function TabScreen({ focused, children }: { focused: boolean; children: ReactNode }) {
   const { colours } = useApp();
-  return <MaterialCommunityIcons name={name} size={24} color={focused ? colours.accent : colours.muted} />;
+  return (
+    <View
+      collapsable={false}
+      pointerEvents={focused ? 'auto' : 'none'}
+      aria-hidden={!focused}
+      style={[StyleSheet.absoluteFill, { backgroundColor: colours.background, opacity: focused ? 1 : 0 }]}>
+      {children}
+    </View>
+  );
+}
+
+const renderScreen: TabSlotProps['renderFn'] = ({ route, render }, { isFocused, loaded }) =>
+  loaded || isFocused ? (
+    <TabScreen key={route.key} focused={isFocused}>
+      {/* The map stays still behind the keyboard, and moves its card up instead */}
+      <AboveKeyboard enabled={route.name !== 'index'}>{render()}</AboveKeyboard>
+    </TabScreen>
+  ) : null;
+
+type TabButtonProps = TabTriggerSlotProps & { icon: 'map-outline' | 'format-list-bulleted' | 'cog-outline'; label: string };
+
+function TabButton({ icon, label, isFocused, style, ...props }: TabButtonProps) {
+  const { colours } = useApp();
+  const colour = isFocused ? colours.accent : colours.muted;
+  return (
+    <Tappable {...props} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: isFocused }}>
+      <MaterialCommunityIcons name={icon} size={24} color={colour} />
+      <Text style={[styles.tabLabel, { color: colour }]}>{label}</Text>
+    </Tappable>
+  );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  tabBar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  tabLabel: { fontSize: 10, fontWeight: '500' },
 });

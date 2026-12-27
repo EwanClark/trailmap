@@ -114,7 +114,13 @@ export default function MapScreen() {
     setPinZoom((current) => (Math.abs(zoom - current) < 0.17 ? current : nearest));
   }, [zoom]);
 
-  const scale = pinScale(pinZoom);
+  // Android makes a new picture of every pin each time they change size, which fills up the phone's memory.
+  // So they only change once the map stops zooming
+  const [scale, setScale] = useState(() => pinScale(pinZoom));
+  useEffect(() => {
+    const timer = setTimeout(() => setScale(pinScale(pinZoom)), 200);
+    return () => clearTimeout(timer);
+  }, [pinZoom]);
 
   const homeGroup = groups.find((group) => group.shownOn === HOME && group.zooms.has(pinZoom));
   const stationGroup = groups.find((group) => group.shownOn === STATION && group.zooms.has(pinZoom));
