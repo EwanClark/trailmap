@@ -3,6 +3,7 @@ import { createContext, ReactNode, useContext, useDeferredValue, useEffect, useM
 import { useColorScheme } from 'react-native';
 import type { Region } from 'react-native-maps';
 
+import { DamagedData } from '../components/DamagedData';
 import type { AppData } from './backup';
 import type { FoundPlace } from './google';
 import type { GoogleInfo } from './googleInfo';
@@ -110,6 +111,7 @@ function getOpenOn({ openOn, homeStation, homeAddress, customView }: Settings): 
 
 function useStore() {
   const [loaded, setLoaded] = useState(false);
+  const [damaged, setDamaged] = useState(false);
   const [places, setPlaces] = useState<Place[]>([]);
   const [types, setTypes] = useState(DEFAULT_TYPES);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
@@ -119,15 +121,26 @@ function useStore() {
 
   useEffect(() => {
     async function load() {
-      const [savedPlaces, savedTypes, savedSettings, savedRegion] = await Promise.all(
-        ['places', 'types', 'settings', 'lastRegion'].map((key) => AsyncStorage.getItem(key)),
-      );
-      if (savedPlaces) setPlaces(JSON.parse(savedPlaces));
-      if (savedTypes) setTypes(JSON.parse(savedTypes));
-      if (savedSettings) setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) });
-      if (savedRegion) setLastRegion(JSON.parse(savedRegion));
-      await loadLookups();
-      setLoaded(true);
+      let anyDamaged = false;
+      // Each one is read on its own, so if one is damaged the others are still fine
+      async function read(key: string, use: (value: any) => void) {
+        try {
+          const text = await AsyncStorage.getItem(key);
+          if (text) use(JSON.parse(text));
+        } catch {
+          anyDamaged = true;
+        }
+      }
+      await Promise.all([
+        read('places', setPlaces),
+        read('types', setTypes),
+        read('settings', (saved) => setSettings({ ...DEFAULT_SETTINGS, ...saved })),
+        read('lastRegion', setLastRegion),
+        loadLookups(),
+      ]);
+      // Nothing is saved until it's loaded, so the damaged data stays as it is until you choose to reset it
+      if (anyDamaged) setDamaged(true);
+      else setLoaded(true);
     }
     load();
   }, []);
@@ -207,8 +220,17 @@ function useStore() {
     places.forEach((place) => place.photos?.filter((name) => !kept.has(name)).forEach(deletePhoto));
   }
 
+  // Carries on with everything that could be read, which then saves over the damaged part
+  async function resetDamaged() {
+    await AsyncStorage.removeItem('lastRegion').catch(() => {});
+    setDamaged(false);
+    setLoaded(true);
+  }
+
   return {
     loaded,
+    damaged,
+    resetDamaged,
     resetApp,
     replaceEverything,
     places,
@@ -239,6 +261,7 @@ const StoreContext = createContext<ReturnType<typeof useStore> | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const store = useStore();
+  if (store.damaged) return <DamagedData onReset={store.resetDamaged} />;
   return <StoreContext.Provider value={store}>{store.loaded && children}</StoreContext.Provider>;
 }
 

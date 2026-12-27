@@ -8,8 +8,12 @@ export const THREE_MONTHS = 90 * DAY;
 const saved = new Map<string, { result: unknown; refreshAfter: number }>();
 
 export async function loadLookups() {
-  const text = await AsyncStorage.getItem('lookups');
-  if (text) JSON.parse(text).forEach(([key, lookup]: [string, any]) => saved.set(key, lookup));
+  try {
+    const text = await AsyncStorage.getItem('lookups');
+    if (text) JSON.parse(text).forEach(([key, lookup]: [string, any]) => saved.set(key, lookup));
+  } catch {
+    // If they're damaged, they just get looked up again
+  }
 }
 
 export function clearLookups() {

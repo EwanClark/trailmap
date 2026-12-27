@@ -171,4 +171,3 @@ Swipe the filters up to close them. The map and the Places tab share the same fi
 - Fewer taps for common things
 - Smoother movement
 - Watch someone use it for the first time, and fix what they get stuck on
-- Cope better if saved data gets damaged

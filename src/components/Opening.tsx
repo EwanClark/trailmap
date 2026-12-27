@@ -61,7 +61,8 @@ export function Opening() {
       dot.setValue(1);
       finish();
     }
-    start();
+    // Damaged settings have their own screen, which still needs this to finish
+    start().catch(() => draw(finish));
 
     // In case the map never loads
     const timer = setTimeout(appReady, 3000);
