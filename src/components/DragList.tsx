@@ -23,6 +23,9 @@ export function DragList<T extends { id: string }>({ items, page, renderItem, on
   const [draggingId, setDraggingId] = useState<string | null>(null);
   // How far each row has moved from its place. Dropping one starts these again, in the same update as the new order
   const [moves, setMoves] = useState(() => new Map<string, Animated.Value>());
+  // Goes up with each drop, which makes the rows again. React can miss the end of a quick drag, so it wouldn't know
+  // to move the old ones back, and they'd be stuck on top of each other
+  const [drops, setDrops] = useState(0);
   const rows = useRef(new Map<string, { y: number; height: number }>());
   const drag = useRef({ from: 0, to: 0, fingerMoved: 0, fingerAt: 0, scrolledAtStart: 0 });
   const scrolling = useRef<ReturnType<typeof setInterval>>(undefined);
@@ -93,6 +96,7 @@ export function DragList<T extends { id: string }>({ items, page, renderItem, on
       const newItems = items.filter((_, index) => index !== from);
       newItems.splice(to, 0, items[from]);
       setMoves(new Map());
+      setDrops((count) => count + 1);
       setDraggingId(null);
       if (to !== from) onReorder(newItems);
     });
@@ -102,7 +106,7 @@ export function DragList<T extends { id: string }>({ items, page, renderItem, on
     <View>
       {items.map((item, index) => (
         <Animated.View
-          key={item.id}
+          key={`${item.id} ${drops}`}
           onLayout={({ nativeEvent }) => rows.current.set(item.id, nativeEvent.layout)}
           style={[
             styles.row,
