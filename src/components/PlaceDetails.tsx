@@ -10,6 +10,7 @@ import { showDialog } from './Dialog';
 import { FramePicker } from './FramePicker';
 import { GettingThere, useTravel } from './GettingThere';
 import { OpeningHours } from './OpeningHours';
+import { PhotoPosition } from './PhotoPosition';
 import { PhotoRow } from './PhotoRow';
 import { PhotoViewer } from './PhotoViewer';
 import { Stars } from './Stars';
@@ -21,17 +22,20 @@ type Props = {
   place: Place;
   // Without this it only shows what's known about the place, and nothing of your own
   added: boolean;
+  cardShape: number;
   weather: ReturnType<typeof useWeather>;
   travel: ReturnType<typeof useTravel>;
   onDragging: (dragging: boolean) => void;
 };
 
 // Everything about a place, shown when its card is open
-export function PlaceDetails({ place, added, weather, travel, onDragging }: Props) {
+export function PlaceDetails({ place, added, cardShape, weather, travel, onDragging }: Props) {
   const { changePlace, setPlaces, colours } = useApp();
   const photos = place.photos ?? [];
+  const mainPhoto = mainPhotoOf(place);
   const hours = usefulHours(place.google?.hours);
   const [viewing, setViewing] = useState<number | null>(null);
+  const [positioning, setPositioning] = useState(false);
   // Videos still waiting for a frame to be picked, one at a time
   const [videos, setVideos] = useState<string[]>([]);
 
@@ -98,8 +102,9 @@ export function PlaceDetails({ place, added, weather, travel, onDragging }: Prop
         <PhotoRow
           photos={photos}
           canChange={added}
-          mainPhoto={mainPhotoOf(place)}
+          mainPhoto={mainPhoto}
           onChooseMain={(mainPhoto) => changePlace(place.id, { mainPhoto })}
+          onPosition={() => setPositioning(true)}
           onOpen={setViewing}
           onRemove={confirmRemove}
           onReorder={savePhotoOrder}
@@ -120,6 +125,16 @@ export function PlaceDetails({ place, added, weather, travel, onDragging }: Prop
       )}
 
       {viewing !== null && <PhotoViewer photos={photos} startAt={viewing} onClose={() => setViewing(null)} />}
+
+      {positioning && mainPhoto && (
+        <PhotoPosition
+          photo={mainPhoto}
+          spot={place.photoSpots?.[mainPhoto]}
+          cardShape={cardShape}
+          onSave={(spot) => changePlace(place.id, ({ photoSpots }) => ({ photoSpots: { ...photoSpots, [mainPhoto]: spot } }))}
+          onClose={() => setPositioning(false)}
+        />
+      )}
 
       {!!place.google?.description && (
         <Text style={{ color: colours.text, fontSize: 15, lineHeight: 21 }}>{place.google.description}</Text>

@@ -70,7 +70,7 @@ The numbers behind these, like the wind speed, the rain total and the station's 
 
 Add photos from your gallery, or pick a video and slide to the frame you want, with arrows to go back or forward 1 or 10 frames. Only that picture is kept, not the video.
 
-Tap a photo to see it full screen, and swipe for the next one. Hold a photo and drag it to change the order. The main photo is a faded backdrop behind the top of the card: it's the first one until you tap the icon on another. Tap the name to change it. The three dots have its website, Google Maps, Trainline and delete. These all work without opening the card first.
+Tap a photo to see it full screen, and swipe for the next one. Hold a photo and drag it to change the order. The main photo is a faded backdrop behind the top of the card: it's the first one until you tap the icon on another. Tap the pen on it to see the whole photo, and drag the box over the part you want to show. Tap the name to change it. The three dots have its website, Google Maps, Trainline and delete. These all work without opening the card first.
 
 ### 3. Add a place
 There are three ways in:

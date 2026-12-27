@@ -13,6 +13,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -74,6 +75,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, added, openedFully, 
   const [position] = useState(() => new Animated.Value(2));
   // The small card is also the part that stays at the top when it's open
   const [smallHeight, setSmallHeight] = useState(0);
+  const cardShape = useWindowDimensions().width / (smallHeight || 1);
   const [isOpen, setIsOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const page = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -242,7 +244,7 @@ export const PlaceSheet = memo(function PlaceSheet({ place, added, openedFully, 
           onPress={() => open()}
           style={styles.top}
           onLayout={({ nativeEvent }) => setSmallHeight(nativeEvent.layout.height)}>
-          {photo && <Backdrop photo={photo} />}
+          {photo && <Backdrop photo={photo} spot={place.photoSpots?.[photo]} cardShape={cardShape} />}
           <View style={[styles.handle, { backgroundColor: quiet }]} />
           <View style={styles.header}>
             <View style={styles.grow}>
@@ -322,7 +324,15 @@ export const PlaceSheet = memo(function PlaceSheet({ place, added, openedFully, 
                 listener: ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => setAtTop(nativeEvent.contentOffset.y < 1),
               })}>
               {detailsId === place.id && (
-                <PlaceDetails key={place.id} place={place} added={added} weather={weather} travel={travel} onDragging={setDraggingPhoto} />
+                <PlaceDetails
+                  key={place.id}
+                  place={place}
+                  added={added}
+                  cardShape={cardShape}
+                  weather={weather}
+                  travel={travel}
+                  onDragging={setDraggingPhoto}
+                />
               )}
             </Animated.ScrollView>
           </GestureDetector>

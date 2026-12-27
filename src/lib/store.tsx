@@ -13,6 +13,9 @@ import { ACCENTS, getColours, TYPE_COLOURS } from './theme';
 
 export type TravelMode = 'train' | 'drive' | 'ride';
 
+// The photo's width divided by its height, and how far along it is, from 0 to 1
+export type PhotoSpot = { shape: number; at: number };
+
 export type Place = FoundPlace & {
   typeIds: string[];
   ridden?: boolean;
@@ -21,6 +24,8 @@ export type Place = FoundPlace & {
   photos?: string[];
   // The one behind the top of the card. It's the first one until you choose
   mainPhoto?: string;
+  // Which part of a photo shows there, by its file name. It's the middle until you choose
+  photoSpots?: Record<string, PhotoSpot>;
   // How you usually get there. Guessed from how far it is until you choose
   travel?: TravelMode[];
   google?: GoogleInfo;

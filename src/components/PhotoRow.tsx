@@ -11,6 +11,8 @@ type Props = {
   canChange: boolean;
   mainPhoto?: string;
   onChooseMain: (photo: string) => void;
+  // Choosing which part of the main photo shows on the card
+  onPosition: () => void;
   onOpen: (index: number) => void;
   onRemove: (photo: string) => void;
   onReorder: (photos: string[]) => void;
@@ -26,7 +28,7 @@ const STEP = WIDTH + GAP;
 const EDGE = 70;
 
 // A place's photos. Tap one to open it, or hold it and drag to change the order
-export function PhotoRow({ photos, canChange, mainPhoto, onChooseMain, onOpen, onRemove, onReorder, onDragging, children }: Props) {
+export function PhotoRow({ photos, canChange, mainPhoto, onChooseMain, onPosition, onOpen, onRemove, onReorder, onDragging, children }: Props) {
   const screen = useWindowDimensions();
   const [dragging, setDragging] = useState<string | null>(null);
   // How far each photo has moved from its place. Dropping one starts these again, in the same update as the new order
@@ -136,14 +138,13 @@ export function PhotoRow({ photos, canChange, mainPhoto, onChooseMain, onOpen, o
               }}>
               <Image source={{ uri: photoUri(photo) }} style={styles.photo} />
             </Tappable>
-            {canChange && photos.length > 1 && (
+            {canChange && (
               <Tappable
                 style={styles.main}
                 hitSlop={8}
-                disabled={photo === mainPhoto}
-                accessibilityLabel={photo === mainPhoto ? 'Main photo' : 'Make this the main photo'}
-                onPress={() => onChooseMain(photo)}>
-                <MaterialCommunityIcons name={photo === mainPhoto ? 'image-check' : 'image-check-outline'} size={16} color="#fff" />
+                accessibilityLabel={photo === mainPhoto ? 'Choose which part of the main photo shows' : 'Make this the main photo'}
+                onPress={() => (photo === mainPhoto ? onPosition() : onChooseMain(photo))}>
+                <MaterialCommunityIcons name={photo === mainPhoto ? 'pencil' : 'image-check-outline'} size={16} color="#fff" />
                 {photo === mainPhoto && <Text style={styles.mainText}>Main photo</Text>}
               </Tappable>
             )}
