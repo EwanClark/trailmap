@@ -207,9 +207,15 @@ function PlaceList({ page, search, onSearchMap }: PlaceListProps) {
               {types.filter((type) => place.typeIds.includes(type.id)).map((type) => type.name).join(', ')}
             </Text>
           </View>
-          {!!place.rating && (
-            <Text style={{ color: colours.muted }}>
-              <Text style={{ color: STAR }}>★</Text> {place.rating}
+          {place.ridden && <MaterialCommunityIcons name="check-circle" size={18} color={colours.accent} accessibilityLabel="Ridden" />}
+          {/* Leaves a gap if it's ridden but not rated, so the ticks line up */}
+          {(!!place.rating || place.ridden) && (
+            <Text style={[styles.rating, { color: colours.muted }]}>
+              {!!place.rating && (
+                <>
+                  <Text style={{ color: STAR }}>★</Text> {place.rating}
+                </>
+              )}
             </Text>
           )}
         </Tappable>
@@ -415,6 +421,7 @@ const styles = StyleSheet.create({
   place: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 },
   grow: { flex: 1 },
   name: { fontSize: 16 },
+  rating: { minWidth: 28 },
   dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: '#fff' },
   // Takes up the same width as a dot, so the names line up
   homeIcon: { marginHorizontal: -3 },
