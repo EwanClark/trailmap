@@ -23,7 +23,9 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView
-      contentContainerStyle={[styles.screen, { paddingTop: insets.top + 16 }]}
+      // Starts below the status bar, so nothing scrolls behind it
+      style={{ marginTop: insets.top }}
+      contentContainerStyle={styles.screen}
       keyboardShouldPersistTaps="handled">
       <Text style={[styles.title, { color: colours.text }]}>Settings</Text>
 

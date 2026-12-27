@@ -41,7 +41,9 @@ export default function PlacesScreen() {
       onScroll={({ nativeEvent }) => (page.current.scrolled = nativeEvent.contentOffset.y)}
       onLayout={({ nativeEvent }) => (page.current.height = nativeEvent.layout.height)}
       onContentSizeChange={(_, height) => (page.current.contentHeight = height)}
-      contentContainerStyle={[styles.screen, { paddingTop: insets.top + 16 }]}
+      // Starts below the status bar, so nothing scrolls behind it
+      style={{ marginTop: insets.top }}
+      contentContainerStyle={styles.screen}
       keyboardShouldPersistTaps="handled">
       <View style={styles.titleRow}>
         <Text style={[styles.title, { color: colours.text }]}>Places</Text>
