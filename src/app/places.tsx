@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   name: { fontSize: 16 },
   rating: { minWidth: 28 },
-  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: '#fff' },
+  dot: { width: 14, height: 14, marginHorizontal: 1, borderRadius: 7 },
   // Takes up the same width as a dot, so the names line up
   homeIcon: { marginHorizontal: -3 },
   type: { gap: 12 },
