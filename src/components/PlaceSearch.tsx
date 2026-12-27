@@ -1,16 +1,18 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from 'expo-router';
 import { ComponentRef, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Tappable } from './Tappable';
 import { FoundPlace, getPlace, getSuggestions, Suggestion, wakeServer } from '../lib/google';
-import { useApp } from '../lib/store';
+import { Place, useApp } from '../lib/store';
 import { DANGER } from '../lib/theme';
 
 type Props = {
   placeholder: string;
   onlyStations?: boolean;
+  // Your own places, to search as well as Google.
+  places?: Place[];
   autoFocus?: boolean;
   onPick: (place: FoundPlace) => void;
   onLeftEmpty?: () => void;
@@ -21,14 +23,24 @@ type Props = {
   children?: ReactNode;
 };
 
-export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLeftEmpty, findNearMe, button, children }: Props) {
-  const { colours } = useApp();
+export function PlaceSearch({ placeholder, onlyStations, places, autoFocus, onPick, onLeftEmpty, findNearMe, button, children }: Props) {
+  const { colours, types, typeColour } = useApp();
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<(Suggestion | FoundPlace)[]>([]);
   const [finding, setFinding] = useState(false);
   const [error, setError] = useState('');
   const [noResults, setNoResults] = useState(false);
+
+  const text = search.trim().toLowerCase();
+  const has = (words: string) => words.toLowerCase().includes(text);
+  const tagIds = types.filter((type) => has(type.name)).map((type) => type.id);
+  // The ones with it in their name go first
+  const mine = !text || !places ? [] : [
+    ...places.filter(({ name }) => has(name)),
+    ...places.filter(({ name, address, typeIds }) => !has(name) && (has(address) || typeIds.some((id) => tagIds.includes(id)))),
+  ];
+  const fromGoogle = results.filter((result) => !mine.some((place) => place.id === result.id));
 
   // Wait for a pause in typing, so it isn't asking Google on every letter
   useEffect(() => {
@@ -127,24 +139,54 @@ export function PlaceSearch({ placeholder, onlyStations, autoFocus, onPick, onLe
         </Tappable>
       )}
       {error !== '' && <Text style={styles.error}>{error}</Text>}
-      {noResults && <Text style={[styles.noResults, { color: colours.muted }]}>No results</Text>}
-      {results.map((result) => (
-        <Tappable key={result.id} style={[styles.result, { borderTopColor: colours.line }]} onPress={() => pick(result)}>
-          <Text style={[styles.name, { color: colours.text }]}>{result.name}</Text>
-          {result.address !== '' && <Text style={{ color: colours.muted }}>{result.address}</Text>}
-        </Tappable>
-      ))}
+      {noResults && mine.length === 0 && <Text style={[styles.noResults, { color: colours.muted }]}>No results</Text>}
+      <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
+        {mine.map((place) => (
+          <Result key={place.id} place={place} icon="map-marker" iconColour={typeColour(place.typeIds)} onPress={() => pick(place)} />
+        ))}
+        {fromGoogle.map((result) => (
+          <Result
+            key={result.id}
+            place={result}
+            icon={places && 'map-marker-outline'}
+            iconColour={colours.muted}
+            onPress={() => pick(result)}
+          />
+        ))}
+      </ScrollView>
     </View>
   );
 }
 
+type ResultProps = {
+  place: Suggestion;
+  icon?: 'map-marker' | 'map-marker-outline';
+  iconColour: string;
+  onPress: () => void;
+};
+
+function Result({ place, icon, iconColour, onPress }: ResultProps) {
+  const { colours } = useApp();
+  return (
+    <Tappable style={[styles.result, { borderTopColor: colours.line }]} onPress={onPress}>
+      {icon && <MaterialCommunityIcons name={icon} size={22} color={iconColour} />}
+      <View style={styles.resultText}>
+        <Text style={[styles.name, { color: colours.text }]}>{place.name}</Text>
+        {place.address !== '' && <Text style={{ color: colours.muted }}>{place.address}</Text>}
+      </View>
+    </Tappable>
+  );
+}
+
 const styles = StyleSheet.create({
-  box: { borderRadius: 24, borderWidth: 1, overflow: 'hidden' },
+  // Shrinks to fit the screen, so a long list scrolls
+  box: { flexShrink: 1, borderRadius: 24, borderWidth: 1, overflow: 'hidden' },
   row: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
   input: { flex: 1, fontSize: 16 },
   error: { paddingHorizontal: 16, paddingBottom: 12, color: DANGER },
   noResults: { paddingHorizontal: 16, paddingBottom: 14 },
   nearMe: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 13, paddingHorizontal: 16, borderTopWidth: 1 },
-  result: { paddingVertical: 11, paddingHorizontal: 16, borderTopWidth: 1 },
+  result: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 16, borderTopWidth: 1 },
+  resultText: { flex: 1 },
   name: { fontSize: 16 },
 });

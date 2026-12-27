@@ -665,6 +665,7 @@ export default function MapScreen() {
               key={searchKey}
               autoFocus={searchKey !== ''}
               placeholder="Search for a place"
+              places={places}
               onPick={pickResult}
               button={
                 places.length > 0 && (

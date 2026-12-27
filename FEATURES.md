@@ -33,7 +33,7 @@ A quick look at what the app does, then a short setup, one thing at a time. Ever
 
 ### 1. Map
 - Full-size Google map showing your places as pins
-- Search bar at the top, with the filters in it
+- Search bar at the top, with the filters in it. It finds your own places first, by name, town or tag, then Google's
 - Add button and current location button, which you can turn off
 - Pins are coloured dots that get slightly smaller as you zoom out, with names that fade in when you're close
 - Places on top of each other join into one pin with a small number on it; tap it to zoom in and split them up
