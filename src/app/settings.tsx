@@ -60,6 +60,11 @@ export default function SettingsScreen() {
           onChange={(theme) => changeSettings({ theme })}
         />
         <Swatches options={ACCENTS} value={settings.accent} onChange={(accent) => changeSettings({ accent })} />
+        <Toggle
+          label="Opening animation"
+          value={settings.openingAnimation ?? false}
+          onChange={(openingAnimation) => changeSettings({ openingAnimation })}
+        />
       </Section>
 
       <Section title="Backup">

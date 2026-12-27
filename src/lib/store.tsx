@@ -46,6 +46,8 @@ export type Settings = {
   showHomeButton: boolean;
   showAddButton: boolean;
   showArrows: boolean;
+  // Empty until it has played once, then it's off unless you turn it on
+  openingAnimation: boolean | null;
   // Mine is the order you've dragged them into
   sortBy: 'mine' | 'home' | 'rating' | 'name';
 };
@@ -74,6 +76,7 @@ const DEFAULT_SETTINGS: Settings = {
   showHomeButton: true,
   showAddButton: true,
   showArrows: true,
+  openingAnimation: null,
   sortBy: 'mine',
 };
 

@@ -21,6 +21,7 @@ import { showDialog } from '../components/Dialog';
 import { ArrowTarget, EdgeArrows } from '../components/EdgeArrows';
 import { FilterButton, Filters, SwipeAway } from '../components/Filters';
 import { NameInput } from '../components/NameInput';
+import { appReady } from '../components/Opening';
 import { Dot, GroupPin, HomePin, PlacePin } from '../components/Pins';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { PlaceSheet, TrainStation } from '../components/PlaceSheet';
@@ -186,6 +187,7 @@ export default function MapScreen() {
   }
 
   function onMapReady() {
+    appReady();
     if (goingTo.current) jumpTo(goingTo.current);
     openWhereIAm();
   }

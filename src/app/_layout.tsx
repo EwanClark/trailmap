@@ -7,27 +7,40 @@ import { Appearance, Keyboard } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Dialog } from '../components/Dialog';
+import { appReady, Opening } from '../components/Opening';
 import { Tappable } from '../components/Tappable';
 import { Welcome } from '../components/Welcome';
 import { StoreProvider, useApp } from '../lib/store';
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(MaterialCommunityIcons.font);
-  if (!fontsLoaded) return null;
 
   return (
     <GestureHandlerRootView>
-      <StoreProvider>
-        <TabLayout />
-      </StoreProvider>
+      {fontsLoaded && (
+        <StoreProvider>
+          <TabLayout />
+        </StoreProvider>
+      )}
+      <Opening />
     </GestureHandlerRootView>
   );
 }
 
 function TabLayout() {
-  const { colours, settings, theme } = useApp();
+  const { colours, settings, changeSettings, theme } = useApp();
   // Makes pop-ups and the keyboard match the app
   useEffect(() => Appearance.setColorScheme(settings.theme === 'device' ? 'auto' : settings.theme), [settings.theme]);
+
+  // The opening animation has had its first go by now, so it's the still logo from the next time
+  useEffect(() => {
+    if (settings.openingAnimation === null) changeSettings({ openingAnimation: false });
+  }, []);
+
+  // The map says when it's ready, but setup has no map
+  useEffect(() => {
+    if (!settings.welcomed) appReady();
+  }, [settings.welcomed]);
 
   // Swiping the keyboard away on Android leaves the box selected, so this makes it count as finished
   useEffect(() => {

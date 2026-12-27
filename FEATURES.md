@@ -100,6 +100,7 @@ Swipe the filters up to close them. The map and the Places tab share the same fi
 - What the map opens on: your current location, or a set place. Set places are your home station, home address, where you left it, or a custom view you set on the map
 - How zoomed in it opens
 - Dark, light or the same as your phone, and a main colour
+- The opening animation, which draws the logo. It plays the first time, then it's a still logo unless you turn it on
 - Export everything to one file in Downloads: places, photos, tags and settings. Importing one replaces everything, and asks first
 - Run the first-time setup again
 - Reset the app, which deletes everything and starts again. It asks first
