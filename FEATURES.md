@@ -98,6 +98,7 @@ Swipe the filters up to close them. The map and the Places tab share the same fi
 ### 6. Settings
 - Home station and home address, both optional. Search for them, or use your location to find them
 - Your age, which is optional. Trainline uses it to show the right price, as under 16s pay less, and the setting says so
+- If your leaving time is the same for all places, or each place has its own
 - What the map opens on: your current location, or a set place. Set places are your home station, home address, where you left it, or a custom view you set on the map
 - How zoomed in it opens
 - Dark, light or the same as your phone, and a main colour
@@ -127,7 +128,7 @@ Swipe the filters up to close them. The map and the Places tab share the same fi
 ### Getting there
 
 **Leaving**
-- Tap Set time beside Getting there to choose the day and time you're going, and Trainline and Google Maps open on it. Tap Now to leave now instead, and tap your time to switch back. It's the same for every place until the time passes or the app closes
+- Tap Set time beside Getting there to choose the day and time you're going, and Trainline and Google Maps open on it. Tap Now to leave now instead, and tap your time to switch back. It lasts until the time passes or the app closes. In settings, choose if it's the same for all places, or each place starts on Now and keeps its own
 
 **Home station**
 - Optional. Choose any station by searching for it, or pick from the closest ones to you

@@ -91,15 +91,16 @@ function describeRoute(name: string, { route, failed }: Travel['drive'], short: 
 
 export function GettingThere({ place, modes, showRide, train, drive, ride }: Travel & { place: Place }) {
   const { colours, settings } = useApp();
+  const { leaving } = useLeaving(place.id);
   const spot = `${place.latitude},${place.longitude}`;
 
   return (
     <View style={styles.section}>
       <View style={styles.top}>
         <Text style={[styles.heading, { color: colours.text }]}>Getting there</Text>
-        {(modes.includes('train') || modes.includes('drive')) && <Leaving />}
+        {(modes.includes('train') || modes.includes('drive')) && <Leaving placeId={place.id} />}
       </View>
-      {modes.includes('train') && <Stations place={place} {...train} />}
+      {modes.includes('train') && <Stations place={place} leaving={leaving} {...train} />}
       {showRide && (
         <RouteRow icon="bike" name="ride" {...ride}>
           <DirectionsButton label="Ride directions" params={{ destination: spot, travelmode: 'bicycling' }} />
@@ -110,7 +111,7 @@ export function GettingThere({ place, modes, showRide, train, drive, ride }: Tra
           <DirectionsButton
             label="Drive directions"
             params={{ destination: spot, travelmode: 'driving' }}
-            timed={{ from: settings.homeAddress ?? settings.homeStation, to: place, by: 'drive' }}
+            timed={leaving && { leaving, from: settings.homeAddress ?? settings.homeStation, to: place, by: 'drive' }}
           />
         </RouteRow>
       )}
@@ -119,7 +120,9 @@ export function GettingThere({ place, modes, showRide, train, drive, ride }: Tra
   );
 }
 
-function Stations({ place, stations, closestIsHome, failed, retry }: Travel['train'] & { place: Place }) {
+type StationsProps = Travel['train'] & { place: Place; leaving: Date | null };
+
+function Stations({ place, leaving, stations, closestIsHome, failed, retry }: StationsProps) {
   const { colours } = useApp();
   const [showNext, setShowNext] = useState(false);
   const muted = { color: colours.muted, fontSize: 14 };
@@ -167,8 +170,8 @@ function Stations({ place, stations, closestIsHome, failed, retry }: Travel['tra
           </View>
           {next && <MaterialCommunityIcons name={showNext ? 'chevron-up' : 'chevron-down'} size={22} color={colours.muted} />}
         </Tappable>
-        <TrainlineButton to={closest} />
-        <TrainButton label="Train directions" to={place} params={{ destination: `${place.latitude},${place.longitude}` }} />
+        <TrainlineButton to={closest} leaving={leaving} />
+        <TrainButton label="Train directions" to={place} leaving={leaving} params={{ destination: `${place.latitude},${place.longitude}` }} />
       </View>
       {next && showNext && (
         <View style={[styles.row, styles.next]}>
@@ -178,16 +181,23 @@ function Stations({ place, stations, closestIsHome, failed, retry }: Travel['tra
             {next.ride && <Text style={muted}>{describeRide(next.ride, closest.ride)}</Text>}
           </View>
           {/* Google picks the station itself, so going to the place would only give the closest one again */}
-          <TrainlineButton to={next} />
-          <TrainButton label={`Train to ${next.name}`} to={next} params={{ destination: `${next.latitude},${next.longitude}` }} />
+          <TrainlineButton to={next} leaving={leaving} />
+          <TrainButton
+            label={`Train to ${next.name}`}
+            to={next}
+            leaving={leaving}
+            params={{ destination: `${next.latitude},${next.longitude}` }}
+          />
         </View>
       )}
     </View>
   );
 }
 
+type TrainButtonProps = { label: string; to: Spot; leaving: Date | null; params: Record<string, string> };
+
 // The train from your home station, or from where you are if you haven't added one
-function TrainButton({ label, to, params }: { label: string; to: Spot; params: Record<string, string> }) {
+function TrainButton({ label, to, leaving, params }: TrainButtonProps) {
   const { homeStation } = useApp().settings;
   // Google only knows its own stations by name
   const from: Record<string, string> | null =
@@ -195,13 +205,18 @@ function TrainButton({ label, to, params }: { label: string; to: Spot; params: R
     (isFromTrainline(homeStation)
       ? { origin: `${homeStation.latitude},${homeStation.longitude}` }
       : { origin: homeStation.name, origin_place_id: homeStation.id });
-  return <DirectionsButton label={label} params={{ ...from, ...params, travelmode: 'transit' }} timed={{ from: homeStation, to, by: 'train' }} />;
+  return (
+    <DirectionsButton
+      label={label}
+      params={{ ...from, ...params, travelmode: 'transit' }}
+      timed={leaving && { leaving, from: homeStation, to, by: 'train' }}
+    />
+  );
 }
 
 // The trains from your home station, to see the times and prices
-function TrainlineButton({ to }: { to: FoundPlace }) {
+function TrainlineButton({ to, leaving }: { to: FoundPlace; leaving: Date | null }) {
   const { homeStation, age } = useApp().settings;
-  const leaving = useLeaving();
   if (!homeStation) return null;
 
   return (
@@ -218,23 +233,22 @@ type DirectionsProps = {
   label: string;
   params: Record<string, string>;
   // For when you've chosen a time
-  timed?: { from: Spot | null; to: Spot; by: 'train' | 'drive' };
+  timed?: { leaving: Date; from: Spot | null; to: Spot; by: 'train' | 'drive' } | null;
 };
 
 // Opens Google Maps. Without an origin, it starts from where you are
 function DirectionsButton({ label, params, timed }: DirectionsProps) {
   const { colours } = useApp();
-  const leaving = useLeaving();
 
   function open() {
-    if (!leaving || !timed) {
+    if (!timed) {
       const query = Object.entries(params).map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join('&');
       return Linking.openURL(`https://www.google.com/maps/dir/?api=1&${query}`);
     }
 
     // Google's normal links can't have a time in them, so this is the kind its website makes.
     // It wants the time on the clock where you are, as if that was UTC
-    const { from, to, by } = timed;
+    const { leaving, from, to, by } = timed;
     const time = leaving.getTime() / 1000 - leaving.getTimezoneOffset() * 60;
     const start = from ? `${from.latitude},${from.longitude}` : '';
     Linking.openURL(

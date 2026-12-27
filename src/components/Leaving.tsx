@@ -2,7 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useLeaving, useSavedTime } from '../lib/leaving';
+import { useLeaving } from '../lib/leaving';
 import { useApp } from '../lib/store';
 import { Tappable } from './Tappable';
 import { Wheel, WheelBand } from './Wheel';
@@ -15,29 +15,27 @@ const MINUTES = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '
 const describeDay = (day: Date) => day.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const describeTime = (time: Date) => time.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-// When you're planning to go. It's the same for every place, and Trainline and Google Maps both open on it
-export function Leaving() {
-  const { setLeavingNow } = useApp();
-  const time = useSavedTime();
-  const leaving = useLeaving();
+// When you're planning to go. Trainline and Google Maps both open on it
+export function Leaving({ placeId }: { placeId: string }) {
+  const { leaving, savedTime, changeLeaving } = useLeaving(placeId);
   const [choosing, setChoosing] = useState(false);
 
   // The first tap switches back to your time, and another changes it
   function pressTime() {
-    if (time && !leaving) setLeavingNow(false);
+    if (savedTime && !leaving) changeLeaving(savedTime, false);
     else setChoosing(true);
   }
 
   return (
     <View style={styles.chips}>
-      <Chip label="Now" selected={!leaving} onPress={() => setLeavingNow(true)} />
+      <Chip label="Now" selected={!leaving} onPress={() => changeLeaving(savedTime, true)} />
       <Chip
         icon="clock-outline"
-        label={time ? `${describeDay(time)}, ${describeTime(time)}` : 'Set time'}
+        label={savedTime ? `${describeDay(savedTime)}, ${describeTime(savedTime)}` : 'Set time'}
         selected={!!leaving}
         onPress={pressTime}
       />
-      {choosing && <TimePicker onClose={() => setChoosing(false)} />}
+      {choosing && <TimePicker saved={savedTime} onChoose={(time) => changeLeaving(time, false)} onClose={() => setChoosing(false)} />}
     </View>
   );
 }
@@ -60,9 +58,10 @@ function Chip({ icon, label, selected, onPress }: ChipProps) {
   );
 }
 
-function TimePicker({ onClose }: { onClose: () => void }) {
-  const { setLeaving, setLeavingNow, colours } = useApp();
-  const leaving = useSavedTime();
+type TimePickerProps = { saved: Date | null; onChoose: (time: Date) => void; onClose: () => void };
+
+function TimePicker({ saved, onChoose, onClose }: TimePickerProps) {
+  const { colours } = useApp();
   // The soonest you can choose, a few minutes from now. Nothing before it is shown
   const [first] = useState(() => {
     const soon = new Date(Date.now() + 5 * 60 * 1000);
@@ -76,11 +75,11 @@ function TimePicker({ onClose }: { onClose: () => void }) {
 
   // 9 tomorrow morning, until you've chosen
   const [day, setDay] = useState(() => {
-    const index = Array.from({ length: DAYS }, (_, i) => dayAt(i).toDateString()).indexOf(leaving?.toDateString() ?? '');
+    const index = Array.from({ length: DAYS }, (_, i) => dayAt(i).toDateString()).indexOf(saved?.toDateString() ?? '');
     return index === -1 ? tomorrow : index;
   });
-  const [chosenHour, setHour] = useState(leaving?.getHours() ?? 9);
-  const [chosenMinute, setMinute] = useState(leaving?.getMinutes() ?? 0);
+  const [chosenHour, setHour] = useState(saved?.getHours() ?? 9);
+  const [chosenMinute, setMinute] = useState(saved?.getMinutes() ?? 0);
 
   // Today starts from now, and so does this hour
   const firstHour = day === 0 ? first.getHours() : 0;
@@ -94,8 +93,7 @@ function TimePicker({ onClose }: { onClose: () => void }) {
   });
 
   function save() {
-    setLeaving(dayAt(day, hour, minute));
-    setLeavingNow(false);
+    onChoose(dayAt(day, hour, minute));
     onClose();
   }
 

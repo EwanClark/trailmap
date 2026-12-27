@@ -39,6 +39,8 @@ export type Settings = {
   homeAddress: FoundPlace | null;
   // Only for Trainline, so it shows the right price
   age: number | null;
+  // Whether the time you set is for every place, or each one has its own
+  leavingFor: 'all' | 'each';
   // Opens where you are instead of on the set place below
   openOnMe: boolean;
   openOn: 'home' | 'address' | 'custom' | 'last';
@@ -73,6 +75,7 @@ const DEFAULT_SETTINGS: Settings = {
   homeStation: null,
   homeAddress: null,
   age: null,
+  leavingFor: 'all',
   openOnMe: false,
   openOn: 'home',
   customView: null,
@@ -124,10 +127,8 @@ function useStore() {
   const [lastRegion, setLastRegion] = useState<Region | null>(null);
   // Not saved, so places are never missing when the app opens
   const [filter, setFilter] = useState(NO_FILTER);
-  // When you're planning to go, for Trainline and Google Maps
-  const [leaving, setLeaving] = useState<Date | null>(null);
-  // The time is kept while this is on, so you can switch back to it
-  const [leavingNow, setLeavingNow] = useState(true);
+  // When you're planning to go, by place. The time is kept while Now is on, so you can switch back to it
+  const [leaving, setLeaving] = useState<Record<string, { time: Date | null; now: boolean }>>({});
 
   useEffect(() => {
     async function load() {
@@ -251,7 +252,7 @@ function useStore() {
     AsyncStorage.removeItem('lastRegion');
     clearLookups();
     clearRecents();
-    setLeaving(null);
+    setLeaving({});
     places.forEach((place) => place.photos?.forEach(deletePhoto));
   }
 
@@ -300,8 +301,6 @@ function useStore() {
     lastRegion,
     leaving,
     setLeaving,
-    leavingNow,
-    setLeavingNow,
     changeSettings: (changes: Partial<Settings>) => setSettings((current) => ({ ...current, ...changes })),
     // What it really looks like, so never "device"
     theme,

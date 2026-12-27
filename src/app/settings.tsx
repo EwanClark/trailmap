@@ -41,6 +41,23 @@ export default function SettingsScreen() {
         <Age />
       </Section>
 
+      <Section title="Leaving time">
+        <Choices
+          options={[
+            { value: 'all', label: 'Same for all places' },
+            { value: 'each', label: 'Each place' },
+          ]}
+          value={settings.leavingFor}
+          onChange={(leavingFor) => changeSettings({ leavingFor })}
+        />
+        <Text style={{ color: colours.muted }}>
+          {settings.leavingFor === 'all'
+            ? 'Set a time on one place and the rest use it too.'
+            : 'Every place starts on Now and keeps its own time.'}{' '}
+          Closing the app clears it.
+        </Text>
+      </Section>
+
       <MapOpensOn />
 
       <Section title="On the map">

@@ -26,7 +26,7 @@ type Props = {
 // The three dots on a place's card
 export function PlaceMenu({ place, station, colour, onDelete }: Props) {
   const { colours, settings } = useApp();
-  const leaving = useLeaving();
+  const { leaving } = useLeaving(place.id);
   const { homeStation, age } = settings;
   const screen = useWindowDimensions();
   const insets = useSafeAreaInsets();
